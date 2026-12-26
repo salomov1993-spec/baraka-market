@@ -467,14 +467,15 @@ document.querySelectorAll(".tab").forEach(btn => {
 $("search").addEventListener("input", drawProducts);
 $("area").addEventListener("change", drawCart);
 
-$("orderForm").addEventListener("submit", event => {
+
+$("orderForm").addEventListener("submit", async event => {
   event.preventDefault();
 
   const items = products.filter(p => cart[p.id]).map(p => ({
-    name:p.name,
-    price:p.price,
-    quantity:cart[p.id],
-    amount:p.price*cart[p.id]
+    name: p.name,
+    price: p.price,
+    quantity: cart[p.id],
+    amount: p.price * cart[p.id]
   }));
 
   if (!items.length) {
@@ -483,23 +484,51 @@ $("orderForm").addEventListener("submit", event => {
   }
 
   const form = new FormData(event.target);
+  const button = event.target.querySelector('button[type="submit"]');
 
   const order = {
-    customer:form.get("name"),
-    phone:form.get("phone"),
-    area:form.get("area"),
-    address:form.get("address"),
-    note:form.get("note"),
+    customer: form.get("name"),
+    phone: form.get("phone"),
+    area: form.get("area"),
+    address: form.get("address"),
+    note: form.get("note"),
     items,
-    total:subtotal(),
-    delivery:deliveryText()
+    total: subtotal(),
+    delivery: deliveryText()
   };
 
-  console.log("Buyurtma ma’lumoti:",order);
+  button.disabled = true;
+  button.textContent = "Yuborilmoqda...";
+  $("orderMessage").textContent = "";
 
-  $("orderMessage").textContent =
-    "Buyurtma ma’lumotlari tayyorlandi. Telegram orqali yuborish tizimi keyingi bosqichda ulanadi.";
+  try {
+    const response = await fetch("/api/order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(order)
+    });
 
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Buyurtma yuborilmadi");
+    }
+
+    $("orderMessage").textContent =
+      "✅ Buyurtmangiz do‘konga yuborildi! Tez orada siz bilan bog‘lanamiz.";
+
+    cart = {};
+    event.target.reset();
+    drawProducts();
+    drawCart();
+
+  } catch (error) {
+    $("orderMessage").textContent =
+      "❌ Xatolik: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Buyurtmani yuborish";
+  }
 });
 
 drawCats();
