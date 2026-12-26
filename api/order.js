@@ -1,0 +1,63 @@
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  try {
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    const chatId = process.env.TELEGRAM_CHAT_ID;
+
+    if (!token || !chatId) {
+      return res.status(500).json({
+        error: "Telegram sozlamalari topilmadi"
+      });
+    }
+
+    const { customer, phone, area, address, note, items, total, delivery } = req.body || {};
+
+    if (!customer || !phone || !address || !Array.isArray(items) || !items.length) {
+      return res.status(400).json({ error: "Buyurtma ma'lumotlari to'liq emas" });
+    }
+
+    const lines = items.map((item, index) =>
+      `${index + 1}. ${item.name}\n   ${item.quantity} × ${Number(item.price).toLocaleString("ko-KR")}₩ = ${Number(item.amount).toLocaleString("ko-KR")}₩`
+    );
+
+    const message = [
+      "🛒 BARAKA MARKET — YANGI BUYURTMA",
+      "",
+      `👤 Ism: ${customer}`,
+      `📞 Telefon: ${phone}`,
+      `📍 Hudud: ${area === "local" ? "Okcheon va yaqin hududlar" : "Boshqa hudud"}`,
+      `🏠 Manzil: ${address}`,
+      "",
+      "📦 MAHSULOTLAR:",
+      ...lines,
+      "",
+      `💰 Jami: ${Number(total).toLocaleString("ko-KR")}₩`,
+      `🚚 Yetkazib berish: ${delivery || "Kelishiladi"}`,
+      `📝 Izoh: ${note || "Yo‘q"}`
+    ].join("\n");
+
+    const telegram = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: message
+      })
+    });
+
+    const result = await telegram.json();
+
+    if (!result.ok) {
+      return res.status(502).json({ error: "Telegram xabarni yubora olmadi" });
+    }
+
+    return res.status(200).json({ success: true });
+
+  } catch (error) {
+    return res.status(500).json({ error: "Serverda xatolik yuz berdi" });
+  }
+}
