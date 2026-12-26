@@ -52,12 +52,17 @@ export default async function handler(req, res) {
     const result = await telegram.json();
 
     if (!result.ok) {
-      return res.status(502).json({ error: "Telegram xabarni yubora olmadi" });
-    }
+  return res.status(502).json({
+    error: "Telegram xatosi: " + (result.description || "Noma'lum xato"),
+    telegram_code: result.error_code
+  });
+}
 
-    return res.status(200).json({ success: true });
+return res.status(200).json({ success: true });
 
-  } catch (error) {
-    return res.status(500).json({ error: "Serverda xatolik yuz berdi" });
-  }
+} catch (error) {
+  return res.status(500).json({
+    error: "Server xatosi: " + error.message
+  });
+}
 }
