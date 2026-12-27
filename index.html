@@ -86,7 +86,7 @@ input,select,textarea{font:inherit}
     <div class="languages">
       <button class="lang active" data-lang="uz">🇺🇿 O‘zbekcha</button>
       <button class="lang" data-lang="ko">🇰🇷 한국어</button>
-      <button class="lang" data-lang="en">🇬🇧 English</button>
+      <button class="lang" data-lang="en">🇬🇧  English</button>
     </div>
   </div>
 </header>
@@ -194,6 +194,7 @@ const translations = {
     phone: "Telefon raqamingiz",
     address: "Yetkazib berish manzili",
     note: "Qo‘shimcha izoh (ixtiyoriy)"
+    delivery: "Okcheon (옥천) hududida 50 000₩ dan yuqori buyurtmalarga 3 km gacha bepul yetkazib berish! Boshqa hududlarga narx kelishiladi."
   },
   ko: {
     welcome: "바라카 마켓에 오신 것을 환영합니다!",
@@ -210,6 +211,7 @@ const translations = {
     phone: "전화번호",
     address: "배송 주소",
     note: "추가 요청사항 (선택)"
+    delivery: "옥천 지역에서 50,000원 초과 주문 시 3km 이내 무료 배송! 그 외 지역은 배송비 별도 협의."
   },
   en: {
     welcome: "Welcome to Baraka Market!",
@@ -226,6 +228,7 @@ const translations = {
     phone: "Phone number",
     address: "Delivery address",
     note: "Additional note (optional)"
+    delivery: "Free delivery within 3 km in Okcheon on orders over ₩50,000. Other areas: delivery fee by agreement."
   }
 };function t(key) {
   return translations[currentLang][key] || key;
