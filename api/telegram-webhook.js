@@ -1,0 +1,77 @@
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = String(process.env.TELEGRAM_CHAT_ID || "");
+
+  try {
+    const callback = req.body?.callback_query;
+
+    if (!callback) {
+      return res.status(200).json({ success: true });
+    }
+
+    const message = callback.message;
+    const userId = String(callback.from?.id || "");
+    const messageChatId = String(message?.chat?.id || "");
+
+    if (userId !== chatId || messageChatId !== chatId) {
+      return res.status(403).json({ error: "Ruxsat yo'q" });
+    }
+
+    const [action, orderId] = (callback.data || "").split(":");
+
+    if (!["accept", "reject"].includes(action) || !orderId) {
+      return res.status(400).json({ error: "Noto'g'ri buyruq" });
+    }
+
+    const status = action === "accept"
+      ? "✅ BUYURTMA QABUL QILINDI"
+      : "❌ BUYURTMA RAD ETILDI";
+
+    await fetch(
+      `https://api.telegram.org/bot${token}/answerCallbackQuery`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          callback_query_id: callback.id,
+          text: status
+        })
+      }
+    );
+
+    const updatedText = message.text + "\n\n" + status;
+
+    const edited = await fetch(
+      `https://api.telegram.org/bot${token}/editMessageText`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          message_id: message.message_id,
+          text: updatedText
+        })
+      }
+    );
+
+    const result = await edited.json();
+
+    if (!result.ok) {
+      return res.status(502).json({
+        error: result.description
+      });
+    }
+
+    return res.status(200).json({ success: true });
+
+  } catch (error) {
+    return res.status(500).json({
+      error: error.message
+    });
+  }
+}
