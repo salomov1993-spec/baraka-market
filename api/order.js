@@ -14,11 +14,19 @@ export default async function handler(req, res) {
       });
     }
 
-    const { customer, phone, area, address, note, items, total, delivery } = req.body || {};
+    const {
+      customer, phone, area, address,
+      note, items, total, delivery
+    } = req.body || {};
 
-    if (!customer || !phone || !address || !Array.isArray(items) || !items.length) {
-      return res.status(400).json({ error: "Buyurtma ma'lumotlari to'liq emas" });
+    if (!customer || !phone || !address ||
+        !Array.isArray(items) || !items.length) {
+      return res.status(400).json({
+        error: "Buyurtma ma'lumotlari to'liq emas"
+      });
     }
+
+    const orderId = Date.now().toString();
 
     const lines = items.map((item, index) =>
       `${index + 1}. ${item.name}\n   ${item.quantity} × ${Number(item.price).toLocaleString("ko-KR")}₩ = ${Number(item.amount).toLocaleString("ko-KR")}₩`
@@ -26,6 +34,7 @@ export default async function handler(req, res) {
 
     const message = [
       "🛒 BARAKA MARKET — YANGI BUYURTMA",
+      `🆔 Buyurtma: ${orderId}`,
       "",
       `👤 Ism: ${customer}`,
       `📞 Telefon: ${phone}`,
@@ -37,32 +46,48 @@ export default async function handler(req, res) {
       "",
       `💰 Jami: ${Number(total).toLocaleString("ko-KR")}₩`,
       `🚚 Yetkazib berish: ${delivery || "Kelishiladi"}`,
-      `📝 Izoh: ${note || "Yo‘q"}`
+      `📝 Izoh: ${note || "Yo‘q"}`,
+      "",
+      "⏳ Buyurtma holati: Kutilmoqda"
     ].join("\n");
 
-    const telegram = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: message
-      })
-    });
+    const telegram = await fetch(
+      `https://api.telegram.org/bot${token}/sendMessage`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: message,
+          reply_markup: {
+            inline_keyboard: [[
+              {
+                text: "✅ Qabul qilish",
+                callback_data: `accept:${orderId}`
+              },
+              {
+                text: "❌ Rad etish",
+                callback_data: `reject:${orderId}`
+              }
+            ]]
+          }
+        })
+      }
+    );
 
     const result = await telegram.json();
 
     if (!result.ok) {
-  return res.status(502).json({
-    error: "Telegram xatosi: " + (result.description || "Noma'lum xato"),
-    telegram_code: result.error_code
-  });
-}
+      return res.status(502).json({
+        error: "Telegram xatosi: " + result.description
+      });
+    }
 
-return res.status(200).json({ success: true });
+    return res.status(200).json({ success: true });
 
-} catch (error) {
-  return res.status(500).json({
-    error: "Server xatosi: " + error.message
-  });
-}
+  } catch (error) {
+    return res.status(500).json({
+      error: "Server xatosi: " + error.message
+    });
+  }
 }
