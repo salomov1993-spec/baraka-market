@@ -680,9 +680,55 @@ function drawCats() {
   });
 }
 
-  const productImages = {
-  "ALBENI shokolad batonchasi 52g": "/3482.webp"
-};
+  const productImageFiles = [
+  "Anarfresh.webp",
+  "Bounty shokolad batonchasi 57g.webp",
+  "Chernogolovka Buratino 1.5L.webp",
+  "DINAY anor sharbati 1L.webp",
+  "Dena anor nektari 1L.webp",
+  "Dena multifrukt nektari 1L.webp",
+  "Dena olcha nektari 1L.webp",
+  "Dena olma nektari 1L.webp",
+  "Dena qora smorodina nektari 1L.webp",
+  "Dena shaftoli nektari 1L.webp",
+  "ETRE Earl Grey bergamotli choy 100g.webp",
+  "Ergul shokolad mahsuloti 350g.webp",
+  "Gorilla.webp",
+  "La Kuba.webp",
+  "Mol bo‘yin (1 kg).webp",
+  "Mol ichki son (1 kg).webp",
+  "Mol oldi qo‘l (1 kg).webp",
+  "Mol tushonka.webp",
+  "OMEGA lavr yaprog‘i 20g.webp",
+  "OMEGA palov uchun ziravor 170g.webp",
+  "OMEGA shashlik uchun ziravor 170g.webp",
+  "OMEGA sho‘rva uchun ziravor 170g.webp",
+  "OMEGA tovuq uchun ziravor 170g.webp",
+  "OMEGA universal ziravor 170g (2).webp",
+  "OMEGA universal ziravor 170g.webp",
+  "Qo‘y qovurg‘a (1 kg).webp",
+  "Qo‘y setka (1 kg).webp",
+  "Quy tushonka.webp",
+  "TESS Pleasure qora bargli choy 100g.webp",
+  "TOZA yashil choy 110 80g.webp",
+  "TOZA yashil choy 95 80g.webp",
+  "TULA quyultirilgan sutli vafli 130g.png",
+  "Tovuq grudi (2 kg qadoq).webp"
+];
+
+function normalizeProductName(name) {
+  return name.toLowerCase().trim().replace(/\s+/g, " ");
+}
+
+const productImages = Object.fromEntries(
+  products.map(p => {
+    const file = productImageFiles.find(f =>
+      normalizeProductName(f.replace(/\.(webp|png|jpg)$/i, "")) ===
+      normalizeProductName(p.name)
+    );
+    return [p.name, file ? "/" + encodeURIComponent(file) : ""];
+  })
+);
 
 function drawProducts() {
   const search = $("search").value.trim().toLowerCase();
