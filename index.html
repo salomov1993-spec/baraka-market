@@ -54,33 +54,58 @@ input,select,textarea{font:inherit}
 .bonus .big{font-size:42px}
 @media(min-width:620px){.products{grid-template-columns:repeat(3,minmax(0,1fr))}.formgrid{grid-template-columns:1fr 1fr}.formgrid .wide{grid-column:1/-1}}
 @media(min-width:900px){.products{grid-template-columns:repeat(4,minmax(0,1fr))}}
-</style></head>
+</.languages{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:16px;
+}
+.lang{
+  border:1px solid rgba(255,255,255,.5);
+  background:transparent;
+  color:white;
+  padding:9px 12px;
+  border-radius:20px;
+  cursor:pointer;
+  font-size:12px;
+}
+.lang.active{
+  background:white;
+  color:#105c35;
+  font-weight:bold;
+}style></head>
 <body>
 
 <header>
   <div class="wrap">
     <h1>BARAKA MARKET</h1>
     <p>O‘zbek ta’mi — Koreyada 🇺🇿🇰🇷</p>
+
+    <div class="languages">
+      <button class="lang active" data-lang="uz">🇺🇿 O‘zbekcha</button>
+      <button class="lang" data-lang="ko">🇰🇷 한국어</button>
+      <button class="lang" data-lang="en">🇬🇧 English</button>
+    </div>
   </div>
 </header>
 
 <main>
 
 <div class="notice">
-  <b>Baraka Market’ga xush kelibsiz!</b><br>
+  <b data-i18n="welcome">Baraka Market’ga xush kelibsiz!</b>
   50 000₩ dan yuqori buyurtmalarga Okcheon (옥천) va yaqin hududlarda yetkazib berish bepul.<br>
   Boshqa hududlarda yetkazib berish narxi alohida kelishiladi.
 </div>
 
 <section id="shop">
   <div class="searchrow">
-    <input id="search" type="search" placeholder="Mahsulot qidirish...">
+    <input id="search" type="search" data-i18n-placeholder="search" placeholder="Mahsulot qidirish...">
   </div>
 
   <div class="categories" id="categories"></div>
 
   <div class="topline">
-    <h2>Mahsulotlar</h2>
+    <h2 data-i18n="products">Mahsulotlar</h2>
     <span class="count" id="count"></span>
   </div>
 
@@ -90,11 +115,11 @@ input,select,textarea{font:inherit}
 <section id="cartPage" class="hidden">
 
   <div class="panel">
-    <h2>🛒 Savatingiz</h2>
+   <h2>🛒 <span data-i18n="cart">Savatingiz</span></h2>
     <div id="cartItems"></div>
 
     <div class="total">
-      <span>Mahsulotlar jami</span>
+      <span data-i18n="subtotal">Mahsulotlar jami</span>
       <span id="subtotal">0₩</span>
     </div>
 
@@ -102,21 +127,21 @@ input,select,textarea{font:inherit}
   </div>
 
   <div class="panel">
-    <h2>Buyurtma berish</h2>
+    <h2 data-i18n="order">Buyurtma berish</h2>
 
     <form id="orderForm" class="formgrid">
 
-      <input name="name" placeholder="Ismingiz" required>
-      <input name="phone" placeholder="Telefon raqamingiz" required>
+      <input name="name" data-i18n-placeholder="name" placeholder="Ismingiz" required>
+      <input name="phone" data-i18n-placeholder="phone" placeholder="Telefon raqamingiz" required>
 
       <select name="area" id="area">
         <option value="local">Okcheon va yaqin hududlar</option>
         <option value="other">Boshqa hudud</option>
       </select>
 
-      <input name="address" placeholder="Yetkazib berish manzili" required>
+      <input name="address" data-i18n-placeholder="address" placeholder="Yetkazib berish manzili" required>
 
-      <textarea class="wide" name="note" rows="3" placeholder="Qo‘shimcha izoh (ixtiyoriy)"></textarea>
+      <textarea class="wide" name="note" rows="3" data-i18n-placeholder="note" placeholder="Qo‘shimcha izoh (ixtiyoriy)"></textarea>
 
       <button class="primary wide" type="submit">
         Buyurtmani yuborish
@@ -150,7 +175,85 @@ input,select,textarea{font:inherit}
   </div>
 </nav>
 
-<script>const categories = [
+<script>let currentLang = "uz";
+
+const translations = {
+  uz: {
+    welcome: "Baraka Market’ga xush kelibsiz!",
+    search: "Mahsulot qidirish...",
+    products: "Mahsulotlar",
+    cart: "Savat",
+    bonus: "Bonus",
+    all: "Hammasi",
+    add: "+ Savatga",
+    order: "Buyurtma berish",
+    send: "Buyurtmani yuborish",
+    sending: "Yuborilmoqda...",
+    name: "Ismingiz",
+    phone: "Telefon raqamingiz",
+    address: "Yetkazib berish manzili",
+    note: "Qo‘shimcha izoh (ixtiyoriy)"
+  },
+  ko: {
+    welcome: "바라카 마켓에 오신 것을 환영합니다!",
+    search: "상품 검색...",
+    products: "상품",
+    cart: "장바구니",
+    bonus: "보너스",
+    all: "전체",
+    add: "+ 장바구니 담기",
+    order: "주문하기",
+    send: "주문 보내기",
+    sending: "전송 중...",
+    name: "이름",
+    phone: "전화번호",
+    address: "배송 주소",
+    note: "추가 요청사항 (선택)"
+  },
+  en: {
+    welcome: "Welcome to Baraka Market!",
+    search: "Search products...",
+    products: "Products",
+    cart: "Cart",
+    bonus: "Bonus",
+    all: "All",
+    add: "+ Add to cart",
+    order: "Place an order",
+    send: "Submit order",
+    sending: "Sending...",
+    name: "Your name",
+    phone: "Phone number",
+    address: "Delivery address",
+    note: "Additional note (optional)"
+  }
+};function t(key) {
+  return translations[currentLang][key] || key;
+}function applyLanguage() {
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.dataset.i18n;
+    el.textContent = t(key);
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+    const key = el.dataset.i18nPlaceholder;
+    el.placeholder = t(key);
+  });
+}
+
+document.querySelectorAll(".lang").forEach(button => {
+  button.addEventListener("click", () => {
+    currentLang = button.dataset.lang;
+    applyLanguage();
+
+    document.querySelectorAll(".lang").forEach(item => {
+      item.classList.toggle("active", item === button);
+    });
+
+    drawCats();
+    drawProducts();
+    drawCart();
+  });
+});const categories = [
 "Hammasi",
 "Shokolad va shirinliklar",
 "Sharbat va ichimliklar",
@@ -314,9 +417,28 @@ function escapeHtml(value) {
 }
 
 function drawCats() {
+  const categoryNames = {
+    "Hammasi": {uz:"Hammasi",ko:"전체",en:"All"},
+    "Shokolad va shirinliklar": {uz:"Shokolad va shirinliklar",ko:"초콜릿 및 과자",en:"Chocolate & Sweets"},
+    "Sharbat va ichimliklar": {uz:"Sharbat va ichimliklar",ko:"주스 및 음료",en:"Juices & Drinks"},
+    "Ziravorlar": {uz:"Ziravorlar",ko:"향신료",en:"Spices"},
+    "Choy": {uz:"Choy",ko:"차",en:"Tea"},
+    "Makaron, guruch va dukkaklilar": {uz:"Makaron, guruch va dukkaklilar",ko:"파스타, 쌀 및 콩류",en:"Pasta, Rice & Legumes"},
+    "Konservalar va tayyor ovqatlar": {uz:"Konservalar va tayyor ovqatlar",ko:"통조림 및 즉석식품",en:"Canned & Ready Meals"},
+    "Sut mahsulotlari va yog‘": {uz:"Sut mahsulotlari va yog‘",ko:"유제품 및 기름",en:"Dairy & Oil"},
+    "Semichka": {uz:"Semichka",ko:"해바라기씨",en:"Sunflower Seeds"},
+    "Kolbasa va go‘sht mahsulotlari": {uz:"Kolbasa va go‘sht mahsulotlari",ko:"소시지 및 육류",en:"Sausages & Meat"},
+    "Boshqa mahsulotlar": {uz:"Boshqa mahsulotlar",ko:"기타 상품",en:"Other Products"},
+    "Qo‘y go‘shti": {uz:"Qo‘y go‘shti",ko:"양고기",en:"Lamb"},
+    "Mol go‘shti": {uz:"Mol go‘shti",ko:"소고기",en:"Beef"},
+    "Tovuq": {uz:"Tovuq",ko:"닭고기",en:"Chicken"}
+  };
+
   $("categories").innerHTML = categories.map(cat => `
     <button class="cat ${active===cat?"active":""}"
-      data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>
+      data-cat="${escapeHtml(cat)}">
+      ${escapeHtml(categoryNames[cat][currentLang])}
+    </button>
   `).join("");
 
   document.querySelectorAll(".cat").forEach(btn => {
@@ -336,11 +458,23 @@ function drawProducts() {
     p.name.toLowerCase().includes(search)
   );
 
-  $("count").textContent = filtered.length + " ta mahsulot";
+  const countText = {
+    uz: filtered.length + " ta mahsulot",
+    ko: "상품 " + filtered.length + "개",
+    en: filtered.length + " products"
+  };
+
+  $("count").textContent = countText[currentLang];
 
   if (!filtered.length) {
+    const emptyText = {
+      uz: "Mahsulot topilmadi.",
+      ko: "상품을 찾을 수 없습니다.",
+      en: "No products found."
+    };
+
     $("products").innerHTML =
-      `<div class="empty">Mahsulot topilmadi.</div>`;
+      `<div class="empty">${emptyText[currentLang]}</div>`;
     return;
   }
 
@@ -357,7 +491,7 @@ function drawProducts() {
         </div>
         ${
           qty===0
-          ? `<button class="add" data-add="${p.id}">+ Savatga</button>`
+          ? `<button class="add" data-add="${p.id}">${t("add")}</button>`
           : `<div class="qty">
               <button data-minus="${p.id}">−</button>
               <b>${qty}</b>
@@ -380,7 +514,6 @@ function drawProducts() {
     btn.addEventListener("click", () => change(Number(btn.dataset.minus),-1))
   );
 }
-
 function change(id, amount) {
   cart[id] = (cart[id] || 0) + amount;
   if (cart[id] <= 0) delete cart[id];
@@ -418,8 +551,14 @@ function drawCart() {
   );
 
   if (!items.length) {
+    const emptyText = {
+      uz: "Savatingiz hozircha bo‘sh.",
+      ko: "장바구니가 비어 있습니다.",
+      en: "Your cart is empty."
+    };
+
     $("cartItems").innerHTML =
-      `<p class="hint">Savatingiz hozircha bo‘sh.</p>`;
+      `<p class="hint">${emptyText[currentLang]}</p>`;
   } else {
     $("cartItems").innerHTML = items.map(p => `
       <div class="cartline">
@@ -447,7 +586,6 @@ function drawCart() {
   $("subtotal").textContent = money(subtotal());
   $("deliveryInfo").textContent = deliveryText();
 }
-
 function page(name) {
   ["shop","cartPage","bonusPage"].forEach(id =>
     $(id).classList.toggle("hidden", id!==name)
