@@ -710,8 +710,10 @@ function drawProducts() {
 
     return `
       <article class="product">
-        <div class="pic">
-  <img src="${productImages[p.name] || ''}" alt="${escapeHtml(p.name)}">
+       <div class="pic">
+  ${productImages[p.name]
+    ? `<img src="${productImages[p.name]}" alt="${escapeHtml(p.name)}">`
+    : "🛍️"}
 </div>
         <div class="name">${escapeHtml(p.name)}</div>
         <div class="price">
