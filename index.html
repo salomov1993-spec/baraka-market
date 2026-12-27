@@ -483,8 +483,13 @@ document.querySelectorAll(".lang").forEach(button => {
     drawProducts();
     drawCart();
   });
-});const categories = [
+const categories = [
 "Hammasi",
+"Qo‘y go‘shti",
+"Mol go‘shti",
+"Tovuq",
+"Tushonka mahsulotlari",
+"Kolbasa mahsulotlari",
 "Shokolad va shirinliklar",
 "Sharbat va ichimliklar",
 "Ziravorlar",
@@ -493,11 +498,7 @@ document.querySelectorAll(".lang").forEach(button => {
 "Konservalar va tayyor ovqatlar",
 "Sut mahsulotlari va yog‘",
 "Semichka",
-"Kolbasa va go‘sht mahsulotlari",
-"Boshqa mahsulotlar",
-"Qo‘y go‘shti",
-"Mol go‘shti",
-"Tovuq"
+"Boshqa mahsulotlar"
 ];
 
 const raw = [
@@ -575,8 +576,8 @@ const raw = [
 ["Konservalar va tayyor ovqatlar","Dary Prirody pomidor sousidagi bodring 1kg",8100],
 ["Konservalar va tayyor ovqatlar","Dary Prirody kabachki ikrasi 440g",4600],
 ["Konservalar va tayyor ovqatlar","Ikra",5000],
-["Konservalar va tayyor ovqatlar","Quy tushonka",8200],
-["Konservalar va tayyor ovqatlar","Mol tushonka",7700],
+["Tushonka mahsulotlari","Quy tushonka",8200],
+["Tushonka mahsulotlari","Mol tushonka",7700],
 ["Konservalar va tayyor ovqatlar","Palov",6900],
 ["Konservalar va tayyor ovqatlar","Dolma",7500],
 ["Konservalar va tayyor ovqatlar","Dimlama",6300],
@@ -593,19 +594,19 @@ const raw = [
 
 ["Semichka","Cha-cheer semichka",2700],
 
-["Kolbasa va go‘sht mahsulotlari","Servelat 500g",11900],
-["Kolbasa va go‘sht mahsulotlari","Salami 500g",11900],
-["Kolbasa va go‘sht mahsulotlari","Servelat Classic 800g",17900],
-["Kolbasa va go‘sht mahsulotlari","Registon 800g",17900],
-["Kolbasa va go‘sht mahsulotlari","Doktorskaya 500g",11900],
-["Kolbasa va go‘sht mahsulotlari","Minskaya 500g",11900],
-["Kolbasa va go‘sht mahsulotlari","Samarkandskaya 500g",11900],
-["Kolbasa va go‘sht mahsulotlari","Krakov kolbasa 450g",10900],
-["Kolbasa va go‘sht mahsulotlari","Lyubitelskaya Kolbasa",10500],
-["Kolbasa va go‘sht mahsulotlari","Salami Kolbasa 500g",12300],
-["Kolbasa va go‘sht mahsulotlari","Servelat Kolbasa 500g",12300],
-["Kolbasa va go‘sht mahsulotlari","Sosiska (1)",8000],
-["Kolbasa va go‘sht mahsulotlari","Sosiska (2)",9000],
+["Kolbasa mahsulotlari","Servelat 500g",11900],
+["Kolbasa mahsulotlari","Salami 500g",11900],
+["Kolbasa mahsulotlari","Servelat Classic 800g",17900],
+["Kolbasa mahsulotlari","Registon 800g",17900],
+["Kolbasa mahsulotlari","Doktorskaya 500g",11900],
+["Kolbasa mahsulotlari","Minskaya 500g",11900],
+["Kolbasa mahsulotlari","Samarkandskaya 500g",11900],
+["Kolbasa mahsulotlari","Krakov kolbasa 450g",10900],
+["Kolbasa mahsulotlari","Lyubitelskaya Kolbasa",10500],
+["Kolbasa mahsulotlari","Salami Kolbasa 500g",12300],
+["Kolbasa mahsulotlari","Servelat Kolbasa 500g",12300],
+["Kolbasa mahsulotlari","Sosiska (1)",8000],
+["Kolbasa mahsulotlari","Sosiska (2)",9000],
 
 ["Boshqa mahsulotlar","Tuxum",6900],
 ["Boshqa mahsulotlar","Fard xurmosi",8200],
@@ -657,7 +658,8 @@ function drawCats() {
     "Konservalar va tayyor ovqatlar": {uz:"Konservalar va tayyor ovqatlar",ko:"통조림 및 즉석식품",en:"Canned & Ready Meals"},
     "Sut mahsulotlari va yog‘": {uz:"Sut mahsulotlari va yog‘",ko:"유제품 및 기름",en:"Dairy & Oil"},
     "Semichka": {uz:"Semichka",ko:"해바라기씨",en:"Sunflower Seeds"},
-    "Kolbasa va go‘sht mahsulotlari": {uz:"Kolbasa va go‘sht mahsulotlari",ko:"소시지 및 육류",en:"Sausages & Meat"},
+    "Tushonka mahsulotlari": {uz:"Tushonka mahsulotlari",ko:"통조림 고기",en:"Canned Meat"},
+"Kolbasa mahsulotlari": {uz:"Kolbasa mahsulotlari",ko:"소시지",en:"Sausages"},
     "Boshqa mahsulotlar": {uz:"Boshqa mahsulotlar",ko:"기타 상품",en:"Other Products"},
     "Qo‘y go‘shti": {uz:"Qo‘y go‘shti",ko:"양고기",en:"Lamb"},
     "Mol go‘shti": {uz:"Mol go‘shti",ko:"소고기",en:"Beef"},
