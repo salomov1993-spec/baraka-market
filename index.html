@@ -673,6 +673,9 @@ function drawCats() {
     });
   });
 }
+const productImages = {
+  "O’MEGA paprika": "https://globalservice.kr/files/special/omega_1.png"
+};
 
 function drawProducts() {
   const search = $("search").value.trim().toLowerCase();
@@ -707,7 +710,9 @@ function drawProducts() {
 
     return `
       <article class="product">
-        <div class="pic">🛍️</div>
+        <div class="pic">
+  <img src="${productImages[p.name] || ''}" alt="${escapeHtml(p.name)}">
+</div>
         <div class="name">${escapeHtml(p.name)}</div>
         <div class="price">
           ${money(p.price)}
