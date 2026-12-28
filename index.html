@@ -725,7 +725,13 @@ const productImages = Object.fromEntries(
       normalizeProductName(f.replace(/\.(webp|png|jpg)$/i, "")) ===
       normalizeProductName(p.name)
     );
-    return [p.name, file ? "/" + encodeURIComponent(file) : ""];
+
+    return [
+      p.name,
+      file
+        ? "/" + encodeURIComponent(file)
+        : "/" + encodeURIComponent(p.name + ".webp")
+    ];
   })
 );
 
