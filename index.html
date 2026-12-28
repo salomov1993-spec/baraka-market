@@ -790,7 +790,7 @@ function normalizeProductName(name) {
 const productImages = Object.fromEntries(
   products.map(p => {
     const file = productImageFiles.find(f =>
-      normalizeProductName(f.replace(/\.(webp|png|jpg)$/i, "")) ===
+      normalizeProductName(f.replace(/\.(webp|png|jpg|jpeg)$/i, ""))
       normalizeProductName(p.name)
     );
 
