@@ -737,6 +737,9 @@ function drawProducts() {
   const search = $("search").value.trim().toLowerCase();
 
   const filtered = products.filter(p =>
+  (active==="Hammasi" || p.cat===active) &&
+  p.name.toLowerCase().includes(search)
+).sort((a,b) => categories.indexOf(a.cat) - categories.indexOf(b.cat));
     (active==="Hammasi" || p.cat===active) &&
     p.name.toLowerCase().includes(search)
   );
