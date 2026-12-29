@@ -1,3 +1,4 @@
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -73,6 +74,36 @@ export default async function handler(req, res) {
     if (customerMatch) {
       const customerTelegramId = customerMatch[1];
 
+      const productsMatch = message.text.match(
+        /📦 MAHSULOTLAR:\n([\s\S]*?)\n\n💰 Jami:/
+      );
+
+      const totalMatch = message.text.match(
+        /💰 Jami:\s*([^\n]+)/
+      );
+
+      const productsText = productsMatch
+        ? productsMatch[1].trim()
+        : "Mahsulotlar ro‘yxati topilmadi.";
+
+      const totalText = totalMatch
+        ? totalMatch[1].trim()
+        : "Ko‘rsatilmagan";
+
+      const customerMessage =
+        action === "accept"
+          ? `🛒 BARAKA MARKET\n\n` +
+            `Buyurtmangiz: ${orderId}\n\n` +
+            `✅ Buyurtmangiz qabul qilindi!\n\n` +
+            `📦 Xarid qilgan mahsulotlaringiz:\n` +
+            `${productsText}\n\n` +
+            `💰 Umumiy summa: ${totalText}\n\n` +
+            `Tez orada siz bilan bog‘lanamiz. Rahmat! ❤️`
+          : `🛒 BARAKA MARKET\n\n` +
+            `Buyurtmangiz: ${orderId}\n\n` +
+            `❌ Afsuski, buyurtmangiz rad etildi.\n\n` +
+            `Batafsil ma’lumot uchun do‘kon bilan bog‘laning.`;
+
       await fetch(
         `https://api.telegram.org/bot${token}/sendMessage`,
         {
@@ -80,13 +111,7 @@ export default async function handler(req, res) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             chat_id: customerTelegramId,
-            text:
-              `🛒 BARAKA MARKET\n\n` +
-              `Buyurtmangiz: ${orderId}\n\n` +
-              `${status}\n\n` +
-              (action === "accept"
-                ? "Tez orada siz bilan bog‘lanamiz. Rahmat!"
-                : "Buyurtmangizni qabul qila olmadik. Batafsil ma’lumot uchun do‘kon bilan bog‘laning.")
+            text: customerMessage
           })
         }
       );
