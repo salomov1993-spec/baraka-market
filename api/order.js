@@ -15,9 +15,9 @@ export default async function handler(req, res) {
     }
 
     const {
-      customer, phone, area, address,
-      note, items, total, delivery
-    } = req.body || {};
+  customer, phone, area, address,
+  note, items, total, delivery, telegramUserId
+} = req.body || {};
 
     if (!customer || !phone || !address ||
         !Array.isArray(items) || !items.length) {
@@ -38,6 +38,7 @@ export default async function handler(req, res) {
       "",
       `👤 Ism: ${customer}`,
       `📞 Telefon: ${phone}`,
+      `🆔 Mijoz Telegram ID: ${telegramUserId || "Topilmadi"}`,
       `📍 Hudud: ${area === "local" ? "Okcheon va yaqin hududlar" : "Boshqa hudud"}`,
       `🏠 Manzil: ${address}`,
       "",
