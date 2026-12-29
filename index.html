@@ -992,49 +992,16 @@ $("orderForm").addEventListener("submit", async event => {
   const button = event.target.querySelector('button[type="submit"]');
 
   const order = {
-    customer: form.get("name"),
-    phone: form.get("phone"),
-    area: form.get("area"),
-    address: form.get("address"),
-    note: form.get("note"),
-    items,
-    total: subtotal(),
-    delivery: deliveryText()
-  };
-
-  button.disabled = true;
-  button.textContent = "Yuborilmoqda...";
-  $("orderMessage").textContent = "";
-
-  try {
-    const response = await fetch("/api/order", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(order)
-    });
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.error || "Buyurtma yuborilmadi");
-    }
-
-    $("orderMessage").textContent =
-      "✅ Buyurtmangiz do‘konga yuborildi! Tez orada siz bilan bog‘lanamiz.";
-
-    cart = {};
-    event.target.reset();
-    drawProducts();
-    drawCart();
-
-  } catch (error) {
-    $("orderMessage").textContent =
-      "❌ Xatolik: " + error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = "Buyurtmani yuborish";
-  }
-});
+  customer: form.get("name"),
+  phone: form.get("phone"),
+  area: form.get("area"),
+  address: form.get("address"),
+  note: form.get("note"),
+  items,
+  total: subtotal(),
+  delivery: deliveryText(),
+  telegramUserId: window.Telegram?.WebApp?.initDataUnsafe?.user?.id || null
+};
 
 drawCats();
 drawProducts();
