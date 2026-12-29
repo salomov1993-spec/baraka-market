@@ -309,6 +309,44 @@ input,select,textarea{font:inherit}
 @media(min-width:900px){
   .products{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+  .brand-title{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+}
+
+.brand-title h1{
+  margin:0;
+}
+
+.halal-logo{
+  width:62px;
+  height:62px;
+  border-radius:50%;
+  background:#16834a;
+  border:3px solid white;
+  outline:2px solid #16834a;
+  color:white;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  box-shadow:0 2px 8px #0002;
+}
+
+.halal-logo span{
+  font-size:23px;
+  font-weight:900;
+  line-height:1.1;
+}
+
+.halal-logo small{
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:1px;
+}
 </style>
 
 </head>
@@ -316,7 +354,13 @@ input,select,textarea{font:inherit}
 
 <header>
   <div class="wrap">
-    <h1>BARAKA MARKET</h1>
+   <div class="brand-title">
+  <h1>BARAKA MARKET</h1>
+  <div class="halal-logo">
+    <span>حلال</span>
+    <small>HALAL</small>
+  </div>
+</div>
     <p>O‘zbekona lazzat — Koreyada! 🇺🇿🇰🇷</p>
 
     <div class="languages">
