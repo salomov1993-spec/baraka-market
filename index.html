@@ -513,6 +513,7 @@ const categories = [
 ];
 
 const raw = [
+  ["Boshqa mahsulotlar","Non 850g",3800],
 ["Shokolad va shirinliklar","ALBENI shokolad batonchasi 52g",1200],
 ["Shokolad va shirinliklar","Alyonka sutli shokolad 75g",2600],
 ["Shokolad va shirinliklar","Bounty shokolad batonchasi 57g",2600],
@@ -820,8 +821,11 @@ function drawProducts() {
   const filtered = products.filter(p =>
     (active === "Hammasi" || p.cat === active) &&
     p.name.toLowerCase().includes(search)
-  ).sort((a, b) => categories.indexOf(a.cat) - categories.indexOf(b.cat));
-
+  ).sort((a, b) => {
+  if (a.name === "Non 850g") return -1;
+  if (b.name === "Non 850g") return 1;
+  return categories.indexOf(a.cat) - categories.indexOf(b.cat);
+});
   const countText = {
     uz: filtered.length + " ta mahsulot",
     ko: "상품 " + filtered.length + "개",
