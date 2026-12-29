@@ -394,7 +394,8 @@ input,select,textarea{font:inherit}
   text-align:center;
 }
 </style>
-
+  
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 
@@ -1157,7 +1158,11 @@ $("orderForm").addEventListener("submit", async event => {
     const response = await fetch("/api/order", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(order)
+      body: JSON.stringify({
+  ...order,
+  telegramUser: window.Telegram?.WebApp?.initDataUnsafe?.user || null,
+  telegramInitData: window.Telegram?.WebApp?.initData || ""
+})
     });
 
     const result = await response.json();
