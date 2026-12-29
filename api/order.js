@@ -1,4 +1,50 @@
 
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function verifyTelegramData(initData, token) {
+  if (!initData) return null;
+
+  const params = new URLSearchParams(initData);
+  const hash = params.get("hash");
+
+  if (!hash) return null;
+
+  params.delete("hash");
+
+  const dataCheckString = [...params.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => `${key}=${value}`)
+    .join("\n");
+
+  const secretKey = createHmac("sha256", "WebAppData")
+    .update(token)
+    .digest();
+
+  const calculatedHash = createHmac("sha256", secretKey)
+    .update(dataCheckString)
+    .digest("hex");
+
+  if (
+    hash.length !== calculatedHash.length ||
+    !timingSafeEqual(
+      Buffer.from(hash, "hex"),
+      Buffer.from(calculatedHash, "hex")
+    )
+  ) return null;
+
+  const authDate = Number(params.get("auth_date"));
+
+  if (!authDate || Date.now() / 1000 - authDate > 86400) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(params.get("user") || "null");
+  } catch {
+    return null;
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -15,9 +61,9 @@ export default async function handler(req, res) {
     }
 
     const {
-  customer, phone, area, address,
-  note, items, total, delivery, telegramUserId
-} = req.body || {};
+      customer, phone, area, address,
+      note, items, total, delivery, telegramInitData
+    } = req.body || {};
 
     if (!customer || !phone || !address ||
         !Array.isArray(items) || !items.length) {
@@ -26,6 +72,15 @@ export default async function handler(req, res) {
       });
     }
 
+    const telegramUser = verifyTelegramData(telegramInitData, token);
+
+    if (!telegramUser?.id) {
+      return res.status(400).json({
+        error: "Telegram Mini App orqali kiring"
+      });
+    }
+
+    const telegramUserId = telegramUser.id;
     const orderId = Date.now().toString();
 
     const lines = items.map((item, index) =>
@@ -38,7 +93,7 @@ export default async function handler(req, res) {
       "",
       `👤 Ism: ${customer}`,
       `📞 Telefon: ${phone}`,
-      `🆔 Mijoz Telegram ID: ${telegramUserId || "Topilmadi"}`,
+      `🆔 Mijoz Telegram ID: ${telegramUserId}`,
       `📍 Hudud: ${area === "local" ? "Okcheon va yaqin hududlar" : "Boshqa hudud"}`,
       `🏠 Manzil: ${address}`,
       "",
