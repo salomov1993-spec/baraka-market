@@ -105,7 +105,9 @@ export default async function handler(req, res) {
           : `🛒 BARAKA MARKET\n\n` +
             `Buyurtmangiz: ${orderId}\n\n` +
             `❌ Afsuski, buyurtmangiz rad etildi.\n\n` +
-            `Batafsil ma’lumot uchun do‘kon bilan bog‘laning.`;
+            `Batafsil ma’lumot uchun do‘kon bilan bog‘laning.\n\n` +
+`📲 Telegram: @abbos1717\n` +
+`📞 Telefon: 01065454411`;
 
       await fetch(
         `https://api.telegram.org/bot${token}/sendMessage`,
