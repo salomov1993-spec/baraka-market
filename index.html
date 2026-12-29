@@ -347,6 +347,41 @@ input,select,textarea{font:inherit}
   font-weight:800;
   letter-spacing:1px;
 }
+  .cat{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-width:105px;
+  padding:12px 10px;
+  border-radius:16px;
+}
+
+.cat-icon{
+  width:54px;
+  height:54px;
+  border-radius:50%;
+  background:#eaf6ee;
+  border:2px solid #16834a;
+  color:#16834a;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:28px;
+  box-shadow:0 3px 8px #16834a20;
+}
+
+.cat.active .cat-icon{
+  background:#16834a;
+  border-color:#16834a;
+}
+
+.cat span:last-child{
+  font-size:12px;
+  font-weight:700;
+  text-align:center;
+}
 </style>
 
 </head>
@@ -703,6 +738,22 @@ function escapeHtml(value) {
 
 function drawCats() {
   const categoryNames = {
+    const categoryIcons = {
+  "Hammasi": "🛒",
+  "Qo‘y go‘shti": "🐑",
+  "Mol go‘shti": "🐄",
+  "Tovuq": "🐔",
+  "Shokolad va shirinliklar": "🍫",
+  "Sharbat va ichimliklar": "🥤",
+  "Ziravorlar": "🌶️",
+  "Choy": "🍵",
+  "Makaron, guruch va dukkaklilar": "🍚",
+  "Konservalar va tayyor ovqatlar": "🥫",
+  "Sut mahsulotlari va yog‘": "🥛",
+  "Semichka": "🌻",
+  "Kolbasa mahsulotlari": "🌭",
+  "Boshqa mahsulotlar": "🛍️"
+};
     "Hammasi": {uz:"Hammasi",ko:"전체",en:"All"},
     "Shokolad va shirinliklar": {uz:"Shokolad va shirinliklar",ko:"초콜릿 및 과자",en:"Chocolate & Sweets"},
     "Sharbat va ichimliklar": {uz:"Sharbat va ichimliklar",ko:"주스 및 음료",en:"Juices & Drinks"},
@@ -722,7 +773,8 @@ function drawCats() {
   $("categories").innerHTML = categories.map(cat => `
     <button class="cat ${active===cat?"active":""}"
       data-cat="${escapeHtml(cat)}">
-      ${escapeHtml(categoryNames[cat][currentLang])}
+      <span class="cat-icon">${categoryIcons[cat] || "🛒"}</span>
+<span>${escapeHtml(categoryNames[cat][currentLang])}</span>
     </button>
   `).join("");
 
