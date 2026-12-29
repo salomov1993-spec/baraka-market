@@ -475,6 +475,30 @@ input,select,textarea{font:inherit}
       </button>
 
     </form>
+    <script>
+const savedCustomer = JSON.parse(localStorage.getItem("barakaCustomer") || "{}");
+
+const orderForm = document.getElementById("orderForm");
+
+["name", "phone", "area", "address"].forEach(field => {
+  if (savedCustomer[field]) {
+    orderForm.elements[field].value = savedCustomer[field];
+  }
+});
+
+["name", "phone", "area", "address"].forEach(field => {
+  orderForm.elements[field].addEventListener("input", saveCustomer);
+  orderForm.elements[field].addEventListener("change", saveCustomer);
+});
+
+function saveCustomer() {
+  const data = {};
+  ["name", "phone", "area", "address"].forEach(field => {
+    data[field] = orderForm.elements[field].value;
+  });
+  localStorage.setItem("barakaCustomer", JSON.stringify(data));
+}
+</script>
 
     <p class="hint">
       Buyurtma yuborilgach, do‘kon siz bilan bog‘lanib tasdiqlaydi.
