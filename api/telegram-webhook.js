@@ -98,7 +98,10 @@ export default async function handler(req, res) {
             `📦 Xarid qilgan mahsulotlaringiz:\n` +
             `${productsText}\n\n` +
             `💰 Umumiy summa: ${totalText}\n\n` +
-            `Tez orada siz bilan bog‘lanamiz. Rahmat! ❤️`
+            `Tez orada siz bilan bog‘lanamiz.\n\n` +
+`❤️ Baraka Market’ni tanlaganingiz uchun rahmat!\n\n` +
+`📲 Telegram: @abbos1717\n` +
+`📞 Telefon: 01065454411`
           : `🛒 BARAKA MARKET\n\n` +
             `Buyurtmangiz: ${orderId}\n\n` +
             `❌ Afsuski, buyurtmangiz rad etildi.\n\n` +
