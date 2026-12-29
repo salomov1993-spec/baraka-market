@@ -4,10 +4,14 @@ export default async function handler(req, res) {
   }
 
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  const channel = "@barakaokcheon";
+  const secret = process.env.CHANNEL_POST_SECRET;
 
-  if (!token) {
-    return res.status(500).json({ error: "Bot token topilmadi" });
+  if (!token || !secret) {
+    return res.status(500).json({ error: "Sozlamalar topilmadi" });
+  }
+
+  if (req.query.key !== secret) {
+    return res.status(403).json({ error: "Ruxsat yo'q" });
   }
 
   try {
@@ -17,7 +21,7 @@ export default async function handler(req, res) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          chat_id: channel,
+          chat_id: "@barakaokcheon",
           text:
             "🛒 BARAKA MARKET\n\n" +
             "🇺🇿 O‘zbek mahsulotlari endi Koreyada!\n\n" +
@@ -40,19 +44,12 @@ export default async function handler(req, res) {
     const result = await response.json();
 
     if (!result.ok) {
-      return res.status(502).json({
-        error: result.description
-      });
+      return res.status(502).json({ error: result.description });
     }
 
-    return res.status(200).json({
-      success: true,
-      message: "Kanalga do‘kon tugmasi yuborildi"
-    });
+    return res.status(200).json({ success: true });
 
   } catch (error) {
-    return res.status(500).json({
-      error: error.message
-    });
+    return res.status(500).json({ error: error.message });
   }
 }
