@@ -33,7 +33,7 @@ export default async function handler(req, res) {
             inline_keyboard: [[
               {
                 text: "🛒 DO‘KONNI OCHISH",
-                url: "https://baraka-market-liart.vercel.app/"
+                url: "https://t.me/barakaokcheonbot?startapp"
               }
             ]]
           }
