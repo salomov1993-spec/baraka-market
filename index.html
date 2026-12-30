@@ -516,7 +516,30 @@ function saveCustomer() {
   <h2>Baraka Bonus</h2>
   <p>Bonus tizimi tez orada ishga tushadi.</p>
 </section>
+<section id="profilePage" class="hidden panel">
+  <h2>👤 Mening profilim</h2>
 
+  <label>Ism va familiya</label>
+  <input id="profileName" placeholder="Ismingiz">
+
+  <label>Telefon raqami</label>
+  <input id="profilePhone" placeholder="Telefon raqamingiz">
+
+  <label>Hudud</label>
+  <select id="profileArea">
+    <option value="local">Okcheon va yaqin hududlar</option>
+    <option value="other">Boshqa hudud</option>
+  </select>
+
+  <label>Yetkazib berish manzili</label>
+  <input id="profileAddress" placeholder="Manzilingiz">
+
+  <button class="primary wide" id="saveProfile">
+    Ma’lumotlarni saqlash
+  </button>
+
+  <p id="profileMessage"></p>
+</section>
 </main>
 
 <nav class="bottom">
@@ -1193,6 +1216,36 @@ $("orderForm").addEventListener("submit", async event => {
 drawCats();
 drawProducts();
 drawCart();
+
+// PROFILNI SAQLASH
+const profileFields = {
+  name: document.getElementById("profileName"),
+  phone: document.getElementById("profilePhone"),
+  area: document.getElementById("profileArea"),
+  address: document.getElementById("profileAddress")
+};
+
+const profileSaved = JSON.parse(
+  localStorage.getItem("barakaCustomer") || "{}"
+);
+
+Object.keys(profileFields).forEach(key => {
+  profileFields[key].value = profileSaved[key] || "";
+});
+
+document.getElementById("saveProfile").addEventListener("click", () => {
+  const data = {};
+
+  Object.keys(profileFields).forEach(key => {
+    data[key] = profileFields[key].value;
+    orderForm.elements[key].value = data[key];
+  });
+
+  localStorage.setItem("barakaCustomer", JSON.stringify(data));
+
+  document.getElementById("profileMessage").textContent =
+    "✅ Ma’lumotlaringiz saqlandi!";
+});
 </script>
 </body>
 </html>
