@@ -450,6 +450,59 @@ min-height:46px;
   font-weight: 700;
   margin-top: 14px;
 }
+  .purchase-history {
+  margin-top: 30px;
+}
+
+.purchase-history h2 {
+  font-size: 19px;
+  margin-bottom: 15px;
+}
+
+.history-card {
+  background: white;
+  border: 1px solid #e2ebe5;
+  border-radius: 15px;
+  padding: 15px;
+  margin-top: 12px;
+}
+
+.history-top {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.history-top span {
+  color: #16834a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.history-card small {
+  color: #718078;
+}
+
+.history-products {
+  border-top: 1px solid #e6ece8;
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+.history-product {
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.history-total {
+  text-align: right;
+  font-size: 16px;
+  font-weight: 800;
+  color: #105c35;
+  margin-top: 12px;
+}
 </style>
   
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -596,6 +649,11 @@ function saveCustomer() {
   </button>
 
   <p id="profileMessage"></p>
+  <div class="purchase-history">
+  <h2>🛍 Xaridlar tarixi</h2>
+  <div id="historyMessage">Buyurtmalar yuklanmoqda...</div>
+  <div id="orderHistory"></div>
+</div>
 </section>
 </main>
 
@@ -1191,6 +1249,7 @@ function page(name) {
   );
 
   if (name==="cartPage") drawCart();
+  if (name === "profilePage") loadOrderHistory();
 }
 
 document.querySelectorAll(".tab").forEach(btn => {
@@ -1303,6 +1362,90 @@ document.getElementById("saveProfile").addEventListener("click", () => {
   document.getElementById("profileMessage").textContent =
     "✅ Ma’lumotlaringiz saqlandi!";
 });
+  // BARAKA MARKET — XARIDLAR TARIXI
+async function loadOrderHistory() {
+  const historyBox = document.getElementById("orderHistory");
+  const messageBox = document.getElementById("historyMessage");
+
+  const initData = window.Telegram?.WebApp?.initData || "";
+
+  if (!initData) {
+    messageBox.textContent =
+      "Xaridlar tarixini ko‘rish uchun Telegram orqali kiring.";
+    historyBox.innerHTML = "";
+    return;
+  }
+
+  messageBox.textContent = "Buyurtmalar yuklanmoqda...";
+  historyBox.innerHTML = "";
+
+  try {
+    const response = await fetch("/api/history", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        telegramInitData: initData
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Tarixni yuklab bo‘lmadi");
+    }
+
+    const orders = result.orders || [];
+
+    if (!orders.length) {
+      messageBox.textContent = "Hozircha xaridlaringiz mavjud emas.";
+      return;
+    }
+
+    messageBox.textContent = "";
+
+    historyBox.innerHTML = orders.map(order => {
+      const date = new Date(order.created_at).toLocaleString("ko-KR");
+
+      const statusText = {
+        pending: "⏳ Kutilmoqda",
+        accepted: "✅ Qabul qilindi",
+        rejected: "❌ Rad etildi",
+        telegram_error: "⚠️ Yuborishda xato"
+      }[order.status] || order.status;
+
+      const products = (order.items || []).map(item => `
+        <div class="history-product">
+          ${escapeHtml(item.name)} —
+          ${item.quantity} × ${Number(item.price).toLocaleString("ko-KR")}₩
+        </div>
+      `).join("");
+
+      return `
+        <div class="history-card">
+          <div class="history-top">
+            <b>Buyurtma #${escapeHtml(order.order_id)}</b>
+            <span>${statusText}</span>
+          </div>
+
+          <small>${date}</small>
+
+          <div class="history-products">
+            ${products}
+          </div>
+
+          <div class="history-total">
+            Jami: ${Number(order.total).toLocaleString("ko-KR")}₩
+          </div>
+        </div>
+      `;
+    }).join("");
+
+  } catch (error) {
+    messageBox.textContent = "❌ " + error.message;
+  }
+}
 </script>
 </body>
 </html>
