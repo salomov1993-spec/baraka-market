@@ -422,7 +422,7 @@ input,select,textarea{font:inherit}
 
 <div class="notice">
   <b data-i18n="welcome">Baraka Market’ga xush kelibsiz!</b>
-  <span data-i18n="delivery">Okcheon (옥천) hududida 50 000₩ dan yuqori buyurtmalarga 3 km gacha bepul yetkazib berish! Boshqa hududlarga narx kelishiladi.</span>
+  <span data-i18n="delivery">Okcheon va Daejeon hududlariga 50 000₩ dan yuqori buyurtmalarda yetkazib berish mavjud. Yetkazib berish narxi masofaga qarab kelishiladi.</span>
 </div>
 
 <section id="shop">
@@ -546,7 +546,7 @@ const translations = {
     phone: "Telefon raqamingiz",
     address: "Yetkazib berish manzili",
     note: "Qo‘shimcha izoh (ixtiyoriy)",
-    delivery: "Okcheon (옥천) hududida 50 000₩ dan yuqori buyurtmalarga 3 km gacha bepul yetkazib berish! Boshqa hududlarga narx kelishiladi."
+   delivery: "Okcheon va Daejeon hududlariga 50 000₩ dan yuqori buyurtmalarda yetkazib berish mavjud. Yetkazib berish narxi masofaga qarab kelishiladi."
   },
   ko: {
     welcome: "바라카 마켓에 오신 것을 환영합니다!",
@@ -563,7 +563,7 @@ const translations = {
     phone: "전화번호",
     address: "배송 주소",
     note: "추가 요청사항 (선택)",
-    delivery: "옥천 지역에서 50,000원 초과 주문 시 3km 이내 무료 배송! 그 외 지역은 배송비 별도 협의."
+   delivery: "옥천 및 대전 지역은 50,000원 이상 주문 시 배송 가능합니다. 배송비는 거리에 따라 별도 협의됩니다.",
   },
   en: {
     welcome: "Welcome to Baraka Market!",
@@ -580,8 +580,7 @@ const translations = {
     phone: "Phone number",
     address: "Delivery address",
     note: "Additional note (optional)",
-    delivery: "Free delivery within 3 km in Okcheon on orders over ₩50,000. Other areas: delivery fee by agreement."
-  }
+    delivery: "Delivery available in Okcheon and Daejeon for orders over ₩50,000. Delivery fees are negotiated based on distance."
 };function t(key) {
   return translations[currentLang][key] || key;
 }function applyLanguage() {
