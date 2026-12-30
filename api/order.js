@@ -45,6 +45,22 @@ function verifyTelegramData(initData, token) {
   }
 }
 
+async function supabaseRequest(path, method, body, extraHeaders = {}) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  return fetch(`${url}/rest/v1/${path}`, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      ...extraHeaders
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -53,10 +69,18 @@ export default async function handler(req, res) {
   try {
     const token = process.env.TELEGRAM_BOT_TOKEN;
     const chatId = process.env.TELEGRAM_CHAT_ID;
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     if (!token || !chatId) {
       return res.status(500).json({
         error: "Telegram sozlamalari topilmadi"
+      });
+    }
+
+    if (!supabaseUrl || !supabaseKey) {
+      return res.status(500).json({
+        error: "Supabase sozlamalari topilmadi"
       });
     }
 
@@ -65,8 +89,10 @@ export default async function handler(req, res) {
       note, items, total, delivery, telegramInitData
     } = req.body || {};
 
-    if (!customer || !phone || !address ||
-        !Array.isArray(items) || !items.length) {
+    if (
+      !customer || !phone || !address ||
+      !Array.isArray(items) || !items.length
+    ) {
       return res.status(400).json({
         error: "Buyurtma ma'lumotlari to'liq emas"
       });
@@ -83,6 +109,56 @@ export default async function handler(req, res) {
     const telegramUserId = telegramUser.id;
     const orderId = Date.now().toString();
 
+    // 1. MIJOZ MA'LUMOTLARINI SAQLASH
+    const customerResult = await supabaseRequest(
+      "customers?on_conflict=telegram_id",
+      "POST",
+      {
+        telegram_id: telegramUserId,
+        name: customer,
+        phone,
+        area,
+        address,
+        updated_at: new Date().toISOString()
+      },
+      {
+        Prefer: "resolution=merge-duplicates,return=minimal"
+      }
+    );
+
+    if (!customerResult.ok) {
+      const error = await customerResult.text();
+      throw new Error("Mijozni saqlashda xato: " + error);
+    }
+
+    // 2. BUYURTMANI SAQLASH
+    const orderResult = await supabaseRequest(
+      "orders",
+      "POST",
+      {
+        order_id: orderId,
+        telegram_id: telegramUserId,
+        customer_name: customer,
+        phone,
+        area,
+        address,
+        note: note || "",
+        items,
+        total: Number(total) || 0,
+        delivery: delivery || "Kelishiladi",
+        status: "pending"
+      },
+      {
+        Prefer: "return=minimal"
+      }
+    );
+
+    if (!orderResult.ok) {
+      const error = await orderResult.text();
+      throw new Error("Buyurtmani saqlashda xato: " + error);
+    }
+
+    // 3. TELEGRAMGA BUYURTMA YUBORISH
     const lines = items.map((item, index) =>
       `${index + 1}. ${item.name}\n   ${item.quantity} × ${Number(item.price).toLocaleString("ko-KR")}₩ = ${Number(item.amount).toLocaleString("ko-KR")}₩`
     );
@@ -134,14 +210,25 @@ export default async function handler(req, res) {
     const result = await telegram.json();
 
     if (!result.ok) {
+      await supabaseRequest(
+        `orders?order_id=eq.${orderId}`,
+        "PATCH",
+        { status: "telegram_error" }
+      );
+
       return res.status(502).json({
         error: "Telegram xatosi: " + result.description
       });
     }
 
-    return res.status(200).json({ success: true });
+    return res.status(200).json({
+      success: true,
+      orderId
+    });
 
   } catch (error) {
+    console.error("ORDER ERROR:", error);
+
     return res.status(500).json({
       error: "Server xatosi: " + error.message
     });
