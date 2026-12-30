@@ -197,21 +197,32 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           chat_id: chatId,
           text: message,
-          reply_markup: {
-            inline_keyboard: [[
-              {
-                text: "✅ Qabul qilish",
-                callback_data: `accept:${orderId}`
-              },
-              {
-                text: "❌ Rad etish",
-                callback_data: `reject:${orderId}`
-              }
-            ]]
-          }
-        })
+         reply_markup: {
+  inline_keyboard: [
+    ...items.map((item, index) => [
+      {
+        text: `✅ ${index + 1}. Bor`,
+        callback_data: `stock:${orderId}:${index}:yes`
+      },
+      {
+        text: `❌ ${index + 1}. Hozircha yo‘q`,
+        callback_data: `stock:${orderId}:${index}:no`
       }
-    );
+    ]),
+    [
+      {
+        text: "🧮 Hisoblash va mijozga yuborish",
+        callback_data: `finish:${orderId}`
+      }
+    ],
+    [
+      {
+        text: "❌ Buyurtmani rad etish",
+        callback_data: `reject:${orderId}`
+      }
+    ]
+  ]
+}
 
     const result = await telegram.json();
 
