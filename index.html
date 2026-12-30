@@ -581,7 +581,8 @@ const translations = {
     address: "Delivery address",
     note: "Additional note (optional)",
     delivery: "Delivery available in Okcheon and Daejeon for orders over ₩50,000. Delivery fees are negotiated based on distance."
-};function t(key) {
+};
+  function t(key) {
   return translations[currentLang][key] || key;
 }function applyLanguage() {
   document.querySelectorAll("[data-i18n]").forEach(el => {
