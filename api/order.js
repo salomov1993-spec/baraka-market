@@ -143,7 +143,13 @@ export default async function handler(req, res) {
         area,
         address,
         note: note || "",
-        items,
+       items: items.map(item => ({
+  ...item,
+  adminStatus: "pending",
+  actualAmount: null,
+  actualWeight: null,
+  available: null
+})),
         total: Number(total) || 0,
         delivery: delivery || "Kelishiladi",
         status: "pending"
