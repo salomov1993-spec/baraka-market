@@ -83,9 +83,11 @@ export default async function handler(req, res) {
     );
 
     if (!response.ok) {
-      throw new Error("Buyurtmalar tarixini olishda xato");
-    }
+  const errorText = await response.text();
+  console.error("SUPABASE HISTORY ERROR:", errorText);
 
+  throw new Error("Supabase xatosi: " + errorText);
+}
     const orders = await response.json();
 
     return res.status(200).json({
