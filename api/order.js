@@ -1,5 +1,5 @@
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+const { createHmac, timingSafeEqual } = require("node:crypto");
 
 function verifyTelegramData(initData, token) {
   if (!initData) return null;
@@ -61,7 +61,7 @@ async function supabaseRequest(path, method, body, extraHeaders = {}) {
   });
 }
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
