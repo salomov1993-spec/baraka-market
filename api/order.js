@@ -189,47 +189,97 @@ module.exports = async function handler(req, res) {
       "⏳ Buyurtma holati: Kutilmoqda"
     ].join("\n");
 
-    const telegram = await fetch(
-      `https://api.telegram.org/bot${token}/sendMessage`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: chatId,
-          text: message,
-                reply_markup: {
-            inline_keyboard: [
-              ...items.map((item, index) => [
-                {
-                  text: `✅ ${index + 1}. Bor`,
-                  callback_data: `stock:${orderId}:${index}:yes`
-                },
-                {
-                  text: `❌ ${index + 1}. Hozircha yo‘q`,
-                  callback_data: `stock:${orderId}:${index}:no`
-                }
-              ]),
-              [
-                {
-                  text: "🧮 Hisoblash va mijozga yuborish",
-                  callback_data: `finish:${orderId}`
-                }
-              ],
-              [
-                {
-                  text: "❌ Buyurtmani rad etish",
-                  callback_data: `reject:${orderId}`
-                }
-              ]
-            ]
-          }
-        })
+    // 1. Asosiy buyurtma xabarini yuborish
+const telegram = await fetch(
+  `https://api.telegram.org/bot${token}/sendMessage`,
+  {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: chatId,
+      text: message
+    })
+  }
+);
+
+const result = await telegram.json();
+
+if (!result.ok) {
+  await supabaseRequest(
+    `orders?order_id=eq.${orderId}`,
+    "PATCH",
+    { status: "telegram_error" }
+  );
+
+  return res.status(502).json({
+    error: "Telegram xatosi: " + result.description
+  });
+}
+
+// 2. Har bir mahsulotni alohida tugmalar bilan yuborish
+for (let index = 0; index < items.length; index++) {
+  const item = items[index];
+
+  const productMessage =
+    `📦 ${index + 1}. ${item.name}\n` +
+    `Miqdor: ${item.quantity}\n` +
+    `Narx: ${Number(item.amount).toLocaleString("ko-KR")}₩`;
+
+  const productTelegram = await fetch(
+    `https://api.telegram.org/bot${token}/sendMessage`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: productMessage,
+        reply_markup: {
+          inline_keyboard: [[
+            {
+              text: "✅ Bor",
+              callback_data: `stock:${orderId}:${index}:yes`
+            },
+            {
+              text: "❌ Hozircha yo‘q",
+              callback_data: `stock:${orderId}:${index}:no`
+            }
+          ]]
+        }
+      })
+    }
+  );
+
+  const productResult = await productTelegram.json();
+
+  if (!productResult.ok) {
+    console.error("Mahsulot tugmasi xatosi:", productResult.description);
+  }
+}
+
+// 3. Hisoblash tugmasi
+await fetch(
+  `https://api.telegram.org/bot${token}/sendMessage`,
+  {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: chatId,
+      text: `🧮 Buyurtma ${orderId}: barcha mahsulotlarni tekshirgach hisoblang.`,
+      reply_markup: {
+        inline_keyboard: [
+          [{
+            text: "Hisoblash va mijozga yuborish",
+            callback_data: `finish:${orderId}`
+          }],
+          [{
+            text: "❌ Buyurtmani rad etish",
+            callback_data: `reject:${orderId}`
+          }]
+        ]
       }
-    );
-
-    const result = await telegram.json();
-
-    if (!result.ok) {
+    })
+  }
+);
       await supabaseRequest(
         `orders?order_id=eq.${orderId}`,
         "PATCH",
