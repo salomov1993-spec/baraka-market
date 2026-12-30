@@ -1125,9 +1125,16 @@ function drawCart() {
   $("deliveryInfo").textContent = deliveryText();
 }
 function page(name) {
-  ["shop","cartPage","bonusPage"].forEach(id =>
+  ["shop","cartPage","bonusPage","profilePage"].forEach(id =>
     $(id).classList.toggle("hidden", id!==name)
   );
+
+  document.querySelectorAll(".tab").forEach(btn =>
+    btn.classList.toggle("active",btn.dataset.page===name)
+  );
+
+  if (name==="cartPage") drawCart();
+}
 
   document.querySelectorAll(".tab").forEach(btn =>
     btn.classList.toggle("active",btn.dataset.page===name)
