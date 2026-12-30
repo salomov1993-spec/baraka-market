@@ -3,10 +3,6 @@ async function updateOrderStatus(orderId, status) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!url || !key) {
-    throw new Error("Supabase sozlamalari topilmadi");
-  }
-
   const response = await fetch(
     `${url}/rest/v1/orders?order_id=eq.${encodeURIComponent(orderId)}`,
     {
@@ -25,10 +21,60 @@ async function updateOrderStatus(orderId, status) {
   );
 
   if (!response.ok) {
-    throw new Error(
-      "Buyurtma holatini saqlashda xato: " +
-      await response.text()
-    );
+    throw new Error(await response.text());
+  }
+}
+
+async function getOrderItems(orderId) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  const response = await fetch(
+    `${url}/rest/v1/orders?order_id=eq.${encodeURIComponent(orderId)}&select=items`,
+    {
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`
+      }
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+
+  const rows = await response.json();
+
+  if (!rows.length) {
+    throw new Error("Buyurtma topilmadi");
+  }
+
+  return rows[0].items || [];
+}
+
+async function saveOrderItems(orderId, items) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  const response = await fetch(
+    `${url}/rest/v1/orders?order_id=eq.${encodeURIComponent(orderId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        Prefer: "return=minimal"
+      },
+      body: JSON.stringify({
+        items,
+        updated_at: new Date().toISOString()
+      })
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(await response.text());
   }
 }
 
@@ -55,15 +101,110 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: "Ruxsat yo'q" });
     }
 
-    const [action, orderId] = (callback.data || "").split(":");
+    const parts = (callback.data || "").split(":");
+    const action = parts[0];
+    const orderId = parts[1];
 
-    if (!["accept", "reject"].includes(action) || !orderId) {
+    if (!orderId) {
+      return res.status(400).json({ error: "Buyurtma raqami topilmadi" });
+    }
+
+    // MAHSULOT BOR / YO'Q TUGMALARI
+    if (action === "stock") {
+      const index = Number(parts[2]);
+      const choice = parts[3];
+
+      if (!Number.isInteger(index) || !["yes", "no"].includes(choice)) {
+        return res.status(400).json({ error: "Noto'g'ri tanlov" });
+      }
+
+      const items = await getOrderItems(orderId);
+
+      if (index < 0 || index >= items.length) {
+        return res.status(400).json({ error: "Mahsulot topilmadi" });
+      }
+
+      items[index].adminStatus =
+        choice === "yes" ? "available" : "unavailable";
+
+      items[index].available = choice === "yes";
+
+      await saveOrderItems(orderId, items);
+
+      const keyboard = items.map((item, i) => {
+        const selected = item.adminStatus;
+
+        return [
+          {
+            text: selected === "available"
+              ? "🟢 Bor — tanlandi"
+              : `${"✅"} ${i + 1}. Bor`,
+            callback_data: `stock:${orderId}:${i}:yes`
+          },
+          {
+            text: selected === "unavailable"
+              ? "🔴 Hozircha yo‘q — tanlandi"
+              : `❌ ${i + 1}. Hozircha yo‘q`,
+            callback_data: `stock:${orderId}:${i}:no`
+          }
+        ];
+      });
+
+      keyboard.push([{
+        text: "🧮 Hisoblash va mijozga yuborish",
+        callback_data: `finish:${orderId}`
+      }]);
+
+      keyboard.push([{
+        text: "❌ Buyurtmani rad etish",
+        callback_data: `reject:${orderId}`
+      }]);
+
+      await fetch(
+        `https://api.telegram.org/bot${token}/answerCallbackQuery`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            callback_query_id: callback.id,
+            text: choice === "yes"
+              ? "Mahsulot BOR deb belgilandi"
+              : "Mahsulot HOZIRCHA YO‘Q deb belgilandi"
+          })
+        }
+      );
+
+      const edited = await fetch(
+        `https://api.telegram.org/bot${token}/editMessageReplyMarkup`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId,
+            message_id: message.message_id,
+            reply_markup: {
+              inline_keyboard: keyboard
+            }
+          })
+        }
+      );
+
+      const editResult = await edited.json();
+
+      if (!editResult.ok) {
+        throw new Error(editResult.description);
+      }
+
+      return res.status(200).json({ success: true });
+    }
+
+    // ESKI QABUL QILISH / RAD ETISH FUNKSIYASI
+    if (!["accept", "reject"].includes(action)) {
       return res.status(400).json({ error: "Noto'g'ri buyruq" });
     }
 
     const dbStatus = action === "accept" ? "accepted" : "rejected";
 
-    // 1. SUPABASE'DA BUYURTMA HOLATINI YANGILASH
     await updateOrderStatus(orderId, dbStatus);
 
     const status = action === "accept"
@@ -82,8 +223,6 @@ export default async function handler(req, res) {
       }
     );
 
-    const updatedText = message.text + "\n\n" + status;
-
     const edited = await fetch(
       `https://api.telegram.org/bot${token}/editMessageText`,
       {
@@ -92,7 +231,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           chat_id: chatId,
           message_id: message.message_id,
-          text: updatedText
+          text: message.text + "\n\n" + status
         })
       }
     );
@@ -100,9 +239,7 @@ export default async function handler(req, res) {
     const result = await edited.json();
 
     if (!result.ok) {
-      return res.status(502).json({
-        error: result.description
-      });
+      return res.status(502).json({ error: result.description });
     }
 
     const customerMatch = message.text.match(
