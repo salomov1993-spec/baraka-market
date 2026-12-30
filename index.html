@@ -1296,39 +1296,45 @@ $("orderForm").addEventListener("submit", async event => {
   $("orderMessage").textContent = "";
 
   try {
-    const response = await fetch("/api/order", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-  ...order,
-  telegramUser: window.Telegram?.WebApp?.initDataUnsafe?.user || null,
-  telegramInitData: window.Telegram?.WebApp?.initData || ""
-})
-    });
+  const response = await fetch("/api/order", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...order,
+      telegramUser: window.Telegram?.WebApp?.initDataUnsafe?.user || null,
+      telegramInitData: window.Telegram?.WebApp?.initData || ""
+    })
+  });
 
-    const result = await response.json();
+  const responseText = await response.text();
+  let result;
 
-    if (!response.ok || !result.success) {
-      throw new Error(result.error || "Buyurtma yuborilmadi");
-    }
-
-    $("orderMessage").textContent =
-      "✅ Buyurtmangiz do‘konga yuborildi! Tez orada siz bilan bog‘lanamiz.";
-
-    cart = {};
-    event.target.reset();
-    drawProducts();
-    drawCart();
-
-  } catch (error) {
-    $("orderMessage").textContent =
-      "❌ Xatolik: " + error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = "Buyurtmani yuborish";
+  try {
+    result = JSON.parse(responseText);
+  } catch {
+    throw new Error("Server javobi: " + responseText.substring(0, 300));
   }
-});
 
+  if (!response.ok || !result.success) {
+    throw new Error(result.error || "Buyurtma yuborilmadi");
+  }
+
+  $("orderMessage").textContent =
+    "✅ Buyurtmangiz do‘konga yuborildi! Tez orada siz bilan bog‘lanamiz.";
+
+  cart = {};
+  event.target.reset();
+  drawProducts();
+  drawCart();
+
+} catch (error) {
+  $("orderMessage").textContent =
+    "❌ Xatolik: " + error.message;
+} finally {
+  button.disabled = false;
+  button.textContent = "Buyurtmani yuborish";
+}
+});
 drawCats();
 drawProducts();
 drawCart();
