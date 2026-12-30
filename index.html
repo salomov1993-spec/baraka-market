@@ -1136,13 +1136,6 @@ function page(name) {
   if (name==="cartPage") drawCart();
 }
 
-  document.querySelectorAll(".tab").forEach(btn =>
-    btn.classList.toggle("active",btn.dataset.page===name)
-  );
-
-  if (name==="cartPage") drawCart();
-}
-
 document.querySelectorAll(".tab").forEach(btn => {
   btn.addEventListener("click", () => page(btn.dataset.page));
 });
