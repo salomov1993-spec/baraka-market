@@ -280,17 +280,7 @@ await fetch(
     })
   }
 );
-      await supabaseRequest(
-        `orders?order_id=eq.${orderId}`,
-        "PATCH",
-        { status: "telegram_error" }
-      );
-
-      return res.status(502).json({
-        error: "Telegram xatosi: " + result.description
-      });
-    }
-
+      
     return res.status(200).json({
       success: true,
       orderId
