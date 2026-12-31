@@ -1091,7 +1091,16 @@ const categoryIcons = {
   $("categories").innerHTML = categories.map(cat => `
     <button class="cat ${active===cat?"active":""}"
       data-cat="${escapeHtml(cat)}">
-      <span class="cat-icon">${cat === "Hammasi" ? '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>' : (categoryIcons[cat] || "🛒")}</span>
+     <span class="cat-icon">
+  ${(() => {
+    const p = products.find(item =>
+      item.cat === cat && productImages[item.name]
+    );
+    return p
+      ? `<img src="${productImages[p.name]}" alt="">`
+      : "🛒";
+  })()}
+</span>
       <span>${escapeHtml(categoryNames[cat]?.[currentLang] || cat)}</span>
     </button>
   `).join("");
