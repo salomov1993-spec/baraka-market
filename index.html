@@ -1218,6 +1218,7 @@ function drawCart() {
         <div>
           <b>${escapeHtml(p.name)}</b><br>
           ${money(p.price)} × ${cart[p.id]}
+${p.unit === "kg" ? `<br><span class="hint">Taxminan ${cart[p.id]} kg (qadoqlangan). Aniq vazni tortilgach belgilanadi.</span>` : ""}
         </div>
         <div class="carttools">
           <button data-minus="${p.id}">−</button>
