@@ -1,36 +1,35 @@
 
-async function updateOrderStatus(orderId, status) {
+const isMeat = (name) =>
+  /qovurg|setka|mol bo.yin|ichki son|oldi qo.l|okorochka|go.sht|go‘sht|gusht/i.test(
+    String(name || "")
+  );
+
+async function dbRequest(path, method, body) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  const response = await fetch(
-    `${url}/rest/v1/orders?order_id=eq.${encodeURIComponent(orderId)}`,
-    {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        Prefer: "return=minimal"
-      },
-      body: JSON.stringify({
-        status,
-        updated_at: new Date().toISOString()
-      })
-    }
-  );
+  const response = await fetch(`${url}/rest/v1/${path}`, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      Prefer: "return=minimal"
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
 
   if (!response.ok) {
     throw new Error(await response.text());
   }
 }
 
-async function getOrderItems(orderId) {
+async function getOrder(orderId) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   const response = await fetch(
-    `${url}/rest/v1/orders?order_id=eq.${encodeURIComponent(orderId)}&select=items`,
+    `${url}/rest/v1/orders?order_id=eq.${encodeURIComponent(orderId)}&select=*`,
     {
       headers: {
         apikey: key,
@@ -39,46 +38,88 @@ async function getOrderItems(orderId) {
     }
   );
 
-  if (!response.ok) {
-    throw new Error(await response.text());
-  }
+  if (!response.ok) throw new Error(await response.text());
 
   const rows = await response.json();
 
-  if (!rows.length) {
-    throw new Error("Buyurtma topilmadi");
-  }
+  if (!rows.length) throw new Error("Buyurtma topilmadi");
 
-  return rows[0].items || [];
+  return rows[0];
 }
 
-async function saveOrderItems(orderId, items) {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  const response = await fetch(
-    `${url}/rest/v1/orders?order_id=eq.${encodeURIComponent(orderId)}`,
+async function saveItems(orderId, items) {
+  await dbRequest(
+    `orders?order_id=eq.${encodeURIComponent(orderId)}`,
+    "PATCH",
     {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        Prefer: "return=minimal"
-      },
-      body: JSON.stringify({
-        items,
-        updated_at: new Date().toISOString()
-      })
+      items,
+      updated_at: new Date().toISOString()
+    }
+  );
+}
+
+async function telegram(token, method, body) {
+  const response = await fetch(
+    `https://api.telegram.org/bot${token}/${method}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
     }
   );
 
-  if (!response.ok) {
-    throw new Error(await response.text());
+  const result = await response.json();
+
+  if (!result.ok) {
+    throw new Error(result.description);
   }
+
+  return result;
 }
 
-export default async function handler(req, res) {
+function makeKeyboard(items, orderId) {
+  const keyboard = items.map((item, index) => {
+    const buttons = [
+      {
+        text: item.adminStatus === "available"
+          ? `🟢 ${index + 1}. Bor — tanlandi`
+          : `✅ ${index + 1}. Bor`,
+        callback_data: `stock:${orderId}:${index}:yes`
+      },
+      {
+        text: item.adminStatus === "unavailable"
+          ? `🔴 ${index + 1}. Yo‘q — tanlandi`
+          : `❌ ${index + 1}. Hozircha yo‘q`,
+        callback_data: `stock:${orderId}:${index}:no`
+      }
+    ];
+
+    if (isMeat(item.name)) {
+      buttons.push({
+        text: item.actualAmount != null
+          ? `💰 ${index + 1}. ${Number(item.actualAmount).toLocaleString("ko-KR")}₩ kiritildi`
+          : `💰 ${index + 1}. Narx kiritish`,
+        callback_data: `price:${orderId}:${index}`
+      });
+    }
+
+    return buttons;
+  });
+
+  keyboard.push([{
+    text: "🧮 Hisoblash va mijozga yuborish",
+    callback_data: `finish:${orderId}`
+  }]);
+
+  keyboard.push([{
+    text: "❌ Buyurtmani rad etish",
+    callback_data: `reject:${orderId}`
+  }]);
+
+  return keyboard;
+}
+
+module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -87,6 +128,87 @@ export default async function handler(req, res) {
   const chatId = String(process.env.TELEGRAM_CHAT_ID || "");
 
   try {
+    // 1. ADMIN NARX YOZGANDA
+    const incoming = req.body?.message;
+
+    if (incoming?.reply_to_message) {
+      const userId = String(incoming.from?.id || "");
+      const messageChatId = String(incoming.chat?.id || "");
+
+      if (userId !== chatId || messageChatId !== chatId) {
+        return res.status(200).json({ success: true });
+      }
+
+      const prompt = incoming.reply_to_message.text || "";
+      const match = prompt.match(
+        /BARAKA_PRICE\|(\d+)\|(\d+)\|(\d+)/
+      );
+
+      if (!match) {
+        return res.status(200).json({ success: true });
+      }
+
+      const orderId = match[1];
+      const index = Number(match[2]);
+      const originalMessageId = Number(match[3]);
+
+      const amountText = String(incoming.text || "")
+        .replace(/[₩,\s]/g, "");
+
+      const amount = Number(amountText);
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        await telegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: "❌ Narx noto‘g‘ri. Faqat summani yozing. Masalan: 18500"
+        });
+
+        return res.status(200).json({ success: true });
+      }
+
+      const order = await getOrder(orderId);
+      const items = order.items || [];
+
+      if (!items[index] || !isMeat(items[index].name)) {
+        throw new Error("Go‘sht mahsuloti topilmadi");
+      }
+
+      const item = items[index];
+      const unitPrice = Number(item.price);
+
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+        throw new Error("Mahsulotning 1 kg narxi noto‘g‘ri");
+      }
+
+      item.actualAmount = amount;
+      item.actualWeight = Number((amount / unitPrice).toFixed(3));
+      item.available = true;
+      item.adminStatus = "available";
+      item.amount = amount;
+
+      await saveItems(orderId, items);
+
+      await telegram(token, "editMessageReplyMarkup", {
+        chat_id: chatId,
+        message_id: originalMessageId,
+        reply_markup: {
+          inline_keyboard: makeKeyboard(items, orderId)
+        }
+      });
+
+      await telegram(token, "sendMessage", {
+        chat_id: chatId,
+        text:
+          `✅ Narx saqlandi!\n\n` +
+          `📦 ${item.name}\n` +
+          `💰 Summa: ${amount.toLocaleString("ko-KR")}₩\n` +
+          `⚖️ Hisoblangan vazn: ${item.actualWeight} kg`
+      });
+
+      return res.status(200).json({ success: true });
+    }
+
+    // 2. TUGMA BOSILGANDA
     const callback = req.body?.callback_query;
 
     if (!callback) {
@@ -98,7 +220,7 @@ export default async function handler(req, res) {
     const messageChatId = String(message?.chat?.id || "");
 
     if (userId !== chatId || messageChatId !== chatId) {
-      return res.status(403).json({ error: "Ruxsat yo'q" });
+      return res.status(403).json({ error: "Ruxsat yo‘q" });
     }
 
     const parts = (callback.data || "").split(":");
@@ -106,22 +228,24 @@ export default async function handler(req, res) {
     const orderId = parts[1];
 
     if (!orderId) {
-      return res.status(400).json({ error: "Buyurtma raqami topilmadi" });
+      throw new Error("Buyurtma raqami topilmadi");
     }
 
-    // MAHSULOT BOR / YO'Q TUGMALARI
+    // 3. BOR / YO‘Q
     if (action === "stock") {
       const index = Number(parts[2]);
       const choice = parts[3];
 
-      if (!Number.isInteger(index) || !["yes", "no"].includes(choice)) {
-        return res.status(400).json({ error: "Noto'g'ri tanlov" });
-      }
+      const order = await getOrder(orderId);
+      const items = order.items || [];
 
-      const items = await getOrderItems(orderId);
-
-      if (index < 0 || index >= items.length) {
-        return res.status(400).json({ error: "Mahsulot topilmadi" });
+      if (
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= items.length ||
+        !["yes", "no"].includes(choice)
+      ) {
+        throw new Error("Mahsulot tanlovi noto‘g‘ri");
       }
 
       items[index].adminStatus =
@@ -129,78 +253,74 @@ export default async function handler(req, res) {
 
       items[index].available = choice === "yes";
 
-      await saveOrderItems(orderId, items);
+      await saveItems(orderId, items);
 
-      const keyboard = items.map((item, i) => {
-        const selected = item.adminStatus;
-
-        return [
-          {
-            text: selected === "available"
-              ? "🟢 Bor — tanlandi"
-              : `${"✅"} ${i + 1}. Bor`,
-            callback_data: `stock:${orderId}:${i}:yes`
-          },
-          {
-            text: selected === "unavailable"
-              ? "🔴 Hozircha yo‘q — tanlandi"
-              : `❌ ${i + 1}. Hozircha yo‘q`,
-            callback_data: `stock:${orderId}:${i}:no`
-          }
-        ];
+      await telegram(token, "answerCallbackQuery", {
+        callback_query_id: callback.id,
+        text: choice === "yes" ? "Mahsulot BOR" : "Mahsulot YO‘Q"
       });
 
-      keyboard.push([{
-        text: "🧮 Hisoblash va mijozga yuborish",
-        callback_data: `finish:${orderId}`
-      }]);
-
-      keyboard.push([{
-        text: "❌ Buyurtmani rad etish",
-        callback_data: `reject:${orderId}`
-      }]);
-
-      await fetch(
-        `https://api.telegram.org/bot${token}/answerCallbackQuery`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            callback_query_id: callback.id,
-            text: choice === "yes"
-              ? "Mahsulot BOR deb belgilandi"
-              : "Mahsulot HOZIRCHA YO‘Q deb belgilandi"
-          })
+      await telegram(token, "editMessageReplyMarkup", {
+        chat_id: chatId,
+        message_id: message.message_id,
+        reply_markup: {
+          inline_keyboard: makeKeyboard(items, orderId)
         }
-      );
-
-      const edited = await fetch(
-        `https://api.telegram.org/bot${token}/editMessageReplyMarkup`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: chatId,
-            message_id: message.message_id,
-            reply_markup: {
-              inline_keyboard: keyboard
-            }
-          })
-        }
-      );
-
-      const editResult = await edited.json();
-
-      if (!editResult.ok) {
-        throw new Error(editResult.description);
-      }
+      });
 
       return res.status(200).json({ success: true });
     }
 
-    // ESKI QABUL QILISH / RAD ETISH FUNKSIYASI
+    // 4. GO‘SHT UCHUN NARX KIRITISH
+    if (action === "price") {
+      const index = Number(parts[2]);
+      const order = await getOrder(orderId);
+      const items = order.items || [];
+
+      if (
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= items.length ||
+        !isMeat(items[index].name)
+      ) {
+        throw new Error("Go‘sht mahsuloti topilmadi");
+      }
+
+      await telegram(token, "answerCallbackQuery", {
+        callback_query_id: callback.id,
+        text: "Narxni yozing"
+      });
+
+      await telegram(token, "sendMessage", {
+        chat_id: chatId,
+        text:
+          `💰 ${items[index].name}\n` +
+          `Haqiqiy umumiy summani yozing.\n` +
+          `Masalan: 18500\n\n` +
+          `BARAKA_PRICE|${orderId}|${index}|${message.message_id}`,
+        reply_to_message_id: message.message_id,
+        reply_markup: {
+          force_reply: true,
+          selective: true
+        }
+      });
+
+      return res.status(200).json({ success: true });
+    }
+
+    // 5. YAKUNIY HISOBLASH — KEYINGI BOSQICH
+    if (action === "finish") {
+      await telegram(token, "answerCallbackQuery", {
+        callback_query_id: callback.id,
+        text: "Avval barcha mahsulotlarni tekshiring va go‘sht narxlarini kiriting."
+      });
+
+      return res.status(200).json({ success: true });
+    }
+
+    // 6. ESKI BUYURTMANI QABUL QILISH / RAD ETISH
     if (!["accept", "reject"].includes(action)) {
-      return res.status(400).json({ error: "Noto'g'ri buyruq" });
+      return res.status(400).json({ error: "Noto‘g‘ri buyruq" });
     }
 
     const dbStatus = action === "accept" ? "accepted" : "rejected";
@@ -211,36 +331,16 @@ export default async function handler(req, res) {
       ? "✅ BUYURTMA QABUL QILINDI"
       : "❌ BUYURTMA RAD ETILDI";
 
-    await fetch(
-      `https://api.telegram.org/bot${token}/answerCallbackQuery`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          callback_query_id: callback.id,
-          text: status
-        })
-      }
-    );
+    await telegram(token, "answerCallbackQuery", {
+      callback_query_id: callback.id,
+      text: status
+    });
 
-    const edited = await fetch(
-      `https://api.telegram.org/bot${token}/editMessageText`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: chatId,
-          message_id: message.message_id,
-          text: message.text + "\n\n" + status
-        })
-      }
-    );
-
-    const result = await edited.json();
-
-    if (!result.ok) {
-      return res.status(502).json({ error: result.description });
-    }
+    await telegram(token, "editMessageText", {
+      chat_id: chatId,
+      message_id: message.message_id,
+      text: message.text + "\n\n" + status
+    });
 
     const customerMatch = message.text.match(
       /🆔 Mijoz Telegram ID:\s*(\d+)/
@@ -284,17 +384,10 @@ export default async function handler(req, res) {
             `📲 Telegram: @abbos1717\n` +
             `📞 Telefon: 01065454411`;
 
-      await fetch(
-        `https://api.telegram.org/bot${token}/sendMessage`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: customerTelegramId,
-            text: customerMessage
-          })
-        }
-      );
+      await telegram(token, "sendMessage", {
+        chat_id: customerTelegramId,
+        text: customerMessage
+      });
     }
 
     return res.status(200).json({ success: true });
@@ -306,4 +399,4 @@ export default async function handler(req, res) {
       error: error.message
     });
   }
-}
+};
