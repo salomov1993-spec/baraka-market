@@ -352,6 +352,13 @@ module.exports = async function handler(req, res) {
       const availableItems = items.filter(
         item => item.adminStatus === "available"
       );
+            const unavailableItems = items.filter(
+        item => item.adminStatus === "unavailable"
+      );
+
+      const unavailableText = unavailableItems.length
+        ? unavailableItems.map(item => `• ${item.name}`).join("\n")
+        : "Yo‘q mahsulot yo‘q";
 
       if (!availableItems.length) {
         await telegram(token, "answerCallbackQuery", {
@@ -420,7 +427,10 @@ module.exports = async function handler(req, res) {
         `✅ Buyurtmangiz tayyor!\n\n` +
         `📦 MAVJUD MAHSULOTLAR:\n` +
         `${productLines.join("\n")}\n\n` +
-        `❌ Mavjud bo‘lmagan mahsulotlar hisobga olinmadi.\n\n` +
+        `🙏 Uzr so‘raymiz!\n` +
+`Quyidagi mahsulotlarimiz hozircha vaqtinchalik tugab qolganligi sababli buyurtmangizga qo‘shilmadi:\n\n` +
+`${unavailableText}\n\n` +
+`Tushunganingiz uchun rahmat! ❤️\n\n` +
         `💰 YAKUNIY SUMMA:\n` +
         `${finalTotal.toLocaleString("ko-KR")}₩\n\n` +
         `Tez orada siz bilan bog‘lanamiz.\n\n` +
