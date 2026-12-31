@@ -57,7 +57,17 @@ async function saveItems(orderId, items) {
     }
   );
 }
-
+async function updateOrderStatus(orderId, status, extra = {}) {
+  await dbRequest(
+    `orders?order_id=eq.${encodeURIComponent(orderId)}`,
+    "PATCH",
+    {
+      status,
+      ...extra,
+      updated_at: new Date().toISOString()
+    }
+  );
+}
 async function telegram(token, method, body) {
   const response = await fetch(
     `https://api.telegram.org/bot${token}/${method}`,
@@ -308,89 +318,186 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ success: true });
     }
 
-    // 5. YAKUNIY HISOBLASH — KEYINGI BOSQICH
+       // 5. YAKUNIY HISOBLASH VA MIJOZGA YUBORISH
     if (action === "finish") {
-      await telegram(token, "answerCallbackQuery", {
-        callback_query_id: callback.id,
-        text: "Avval barcha mahsulotlarni tekshiring va go‘sht narxlarini kiriting."
-      });
+      const order = await getOrder(orderId);
+      const items = order.items || [];
 
-      return res.status(200).json({ success: true });
-    }
+      if (order.status === "accepted") {
+        await telegram(token, "answerCallbackQuery", {
+          callback_query_id: callback.id,
+          text: "Bu buyurtma avval hisoblangan!",
+          show_alert: true
+        });
+        return res.status(200).json({ success: true });
+      }
 
-    // 6. ESKI BUYURTMANI QABUL QILISH / RAD ETISH
-    if (!["accept", "reject"].includes(action)) {
-      return res.status(400).json({ error: "Noto‘g‘ri buyruq" });
-    }
+      if (!items.length) {
+        throw new Error("Buyurtmada mahsulot topilmadi");
+      }
 
-    const dbStatus = action === "accept" ? "accepted" : "rejected";
+      const unchecked = items.filter(item =>
+        !["available", "unavailable"].includes(item.adminStatus)
+      );
 
-    await updateOrderStatus(orderId, dbStatus);
+      if (unchecked.length > 0) {
+        await telegram(token, "answerCallbackQuery", {
+          callback_query_id: callback.id,
+          text: "Avval barcha mahsulotlarni BOR yoki YO‘Q deb belgilang!",
+          show_alert: true
+        });
+        return res.status(200).json({ success: true });
+      }
 
-    const status = action === "accept"
-      ? "✅ BUYURTMA QABUL QILINDI"
-      : "❌ BUYURTMA RAD ETILDI";
+      const availableItems = items.filter(
+        item => item.adminStatus === "available"
+      );
 
-    await telegram(token, "answerCallbackQuery", {
-      callback_query_id: callback.id,
-      text: status
-    });
+      if (!availableItems.length) {
+        await telegram(token, "answerCallbackQuery", {
+          callback_query_id: callback.id,
+          text: "BOR mahsulot yo‘q!",
+          show_alert: true
+        });
+        return res.status(200).json({ success: true });
+      }
 
-    await telegram(token, "editMessageText", {
-      chat_id: chatId,
-      message_id: message.message_id,
-      text: message.text + "\n\n" + status
-    });
+      let total = 0;
+      const productLines = [];
 
-    const customerMatch = message.text.match(
-      /🆔 Mijoz Telegram ID:\s*(\d+)/
-    );
+      for (const item of availableItems) {
+        const quantity = Number(item.quantity || 1);
+        let amount = 0;
 
-    if (customerMatch) {
+        if (isMeat(item.name)) {
+          amount = Number(item.actualAmount);
+
+          if (!Number.isFinite(amount) || amount <= 0) {
+            await telegram(token, "answerCallbackQuery", {
+              callback_query_id: callback.id,
+              text: `${item.name}: avval haqiqiy narxni kiriting!`,
+              show_alert: true
+            });
+            return res.status(200).json({ success: true });
+          }
+        } else {
+          amount = Number(item.amount);
+
+          if (!Number.isFinite(amount) || amount <= 0) {
+            amount = Number(item.price) * quantity;
+          }
+        }
+
+        if (!Number.isFinite(amount) || amount <= 0) {
+          throw new Error(`${item.name}: narx noto‘g‘ri`);
+        }
+
+        total += amount;
+
+        const quantityText = isMeat(item.name)
+          ? `${item.actualWeight || quantity} kg`
+          : `${quantity} dona`;
+
+        productLines.push(
+          `• ${item.name} — ${quantityText}: ${Math.round(amount).toLocaleString("ko-KR")}₩`
+        );
+      }
+
+      const customerMatch = String(message.text || "").match(
+        /🆔 Mijoz Telegram ID:\s*(\d+)/
+      );
+
+      if (!customerMatch) {
+        throw new Error("Mijoz Telegram ID topilmadi");
+      }
+
       const customerTelegramId = customerMatch[1];
-
-      const productsMatch = message.text.match(
-        /📦 MAHSULOTLAR:\n([\s\S]*?)\n\n💰 Jami:/
-      );
-
-      const totalMatch = message.text.match(
-        /💰 Jami:\s*([^\n]+)/
-      );
-
-      const productsText = productsMatch
-        ? productsMatch[1].trim()
-        : "Mahsulotlar ro‘yxati topilmadi.";
-
-      const totalText = totalMatch
-        ? totalMatch[1].trim()
-        : "Ko‘rsatilmagan";
+      const finalTotal = Math.round(total);
 
       const customerMessage =
-        action === "accept"
-          ? `🛒 BARAKA MARKET\n\n` +
-            `Buyurtmangiz: ${orderId}\n\n` +
-            `✅ Buyurtmangiz qabul qilindi!\n\n` +
-            `📦 Xarid qilgan mahsulotlaringiz:\n` +
-            `${productsText}\n\n` +
-            `💰 Umumiy summa: ${totalText}\n\n` +
-            `Tez orada siz bilan bog‘lanamiz.\n\n` +
-            `❤️ Baraka Market’ni tanlaganingiz uchun rahmat!\n\n` +
-            `📲 Telegram: @abbos1717\n` +
-            `📞 Telefon: 01065454411`
-          : `🛒 BARAKA MARKET\n\n` +
-            `Buyurtmangiz: ${orderId}\n\n` +
-            `❌ Afsuski, buyurtmangiz rad etildi.\n\n` +
-            `Batafsil ma’lumot uchun do‘kon bilan bog‘laning.\n\n` +
-            `📲 Telegram: @abbos1717\n` +
-            `📞 Telefon: 01065454411`;
+        `🛒 BARAKA MARKET\n\n` +
+        `Buyurtma raqami: ${orderId}\n\n` +
+        `✅ Buyurtmangiz tayyor!\n\n` +
+        `📦 MAVJUD MAHSULOTLAR:\n` +
+        `${productLines.join("\n")}\n\n` +
+        `❌ Mavjud bo‘lmagan mahsulotlar hisobga olinmadi.\n\n` +
+        `💰 YAKUNIY SUMMA:\n` +
+        `${finalTotal.toLocaleString("ko-KR")}₩\n\n` +
+        `Tez orada siz bilan bog‘lanamiz.\n\n` +
+        `❤️ Baraka Market’ni tanlaganingiz uchun rahmat!\n\n` +
+        `📲 Telegram: @abbos1717\n` +
+        `📞 Telefon: 01065454411`;
 
       await telegram(token, "sendMessage", {
         chat_id: customerTelegramId,
         text: customerMessage
       });
+
+      await updateOrderStatus(orderId, "accepted", {
+        items
+      });
+
+      await telegram(token, "answerCallbackQuery", {
+        callback_query_id: callback.id,
+        text: "Hisoblandi va mijozga yuborildi!"
+      });
+
+      await telegram(token, "editMessageText", {
+        chat_id: chatId,
+        message_id: message.message_id,
+        text:
+          `${message.text}\n\n` +
+          `✅ HISOBLANDI VA MIJOZGA YUBORILDI\n` +
+          `💰 Yakuniy summa: ${finalTotal.toLocaleString("ko-KR")}₩`,
+        reply_markup: {
+          inline_keyboard: []
+        }
+      });
+
+      return res.status(200).json({ success: true });
     }
 
-    return res.status(200).json({ success: true });
+    // 6. BUYURTMANI RAD ETISH
+    if (action === "reject") {
+      const customerMatch = String(message.text || "").match(
+        /🆔 Mijoz Telegram ID:\s*(\d+)/
+      );
+
+      await updateOrderStatus(orderId, "rejected");
+
+      if (customerMatch) {
+        await telegram(token, "sendMessage", {
+          chat_id: customerMatch[1],
+          text:
+            `🛒 BARAKA MARKET\n\n` +
+            `Buyurtma raqami: ${orderId}\n\n` +
+            `❌ Afsuski, buyurtmangiz rad etildi.\n\n` +
+            `Batafsil ma’lumot uchun do‘kon bilan bog‘laning.\n\n` +
+            `📲 Telegram: @abbos1717\n` +
+            `📞 Telefon: 01065454411`
+        });
+      }
+
+      await telegram(token, "answerCallbackQuery", {
+        callback_query_id: callback.id,
+        text: "Buyurtma rad etildi"
+      });
+
+      await telegram(token, "editMessageText", {
+        chat_id: chatId,
+        message_id: message.message_id,
+        text: `${message.text}\n\n❌ BUYURTMA RAD ETILDI`,
+        reply_markup: {
+          inline_keyboard: []
+        }
+      });
+
+      return res.status(200).json({ success: true });
+    }
+
+    return res.status(400).json({
+      error: "Noto‘g‘ri buyruq"
+    });
 
   } catch (error) {
     console.error("WEBHOOK ERROR:", error);
