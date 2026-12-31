@@ -169,9 +169,18 @@ module.exports = async function handler(req, res) {
     }
 
     // 3. TELEGRAM BUYURTMA MATNI
-    const lines = items.map((item, index) =>
-      `${index + 1}. ${item.name}\n   ${item.quantity} × ${Number(item.price).toLocaleString("ko-KR")}₩ = ${Number(item.amount).toLocaleString("ko-KR")}₩`
-    );
+    const lines = items.map((item, index) => {
+      const name = String(item.name || "").toLowerCase();
+
+      const isKgMeat =
+        /qovurg|setka|mol bo.yin|ichki son|oldi qo.l|okorochka|go.sht|gusht/.test(name);
+
+      const meatNote = isKgMeat
+        ? `\n   Taxminan ${item.quantity} kg (qadoqlangan). Aniq vazni tortilgach belgilanadi.`
+        : "";
+
+      return `${index + 1}. ${item.name}\n   ${item.quantity} × ${Number(item.price).toLocaleString("ko-KR")}₩ = ${Number(item.amount).toLocaleString("ko-KR")}₩${meatNote}`;
+    });
 
     const message = [
       "🛒 BARAKA MARKET — YANGI BUYURTMA",
