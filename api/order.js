@@ -127,8 +127,10 @@ module.exports = async function handler(req, res) {
     );
 
     if (!customerResult.ok) {
-      const error = await customerResult.text();
-      throw new Error("Mijozni saqlashda xato: " + error);
+      throw new Error(
+        "Mijozni saqlashda xato: " +
+        await customerResult.text()
+      );
     }
 
     // 2. BUYURTMANI SAQLASH
@@ -143,13 +145,13 @@ module.exports = async function handler(req, res) {
         area,
         address,
         note: note || "",
-       items: items.map(item => ({
-  ...item,
-  adminStatus: "pending",
-  actualAmount: null,
-  actualWeight: null,
-  available: null
-})),
+        items: items.map(item => ({
+          ...item,
+          adminStatus: "pending",
+          actualAmount: null,
+          actualWeight: null,
+          available: null
+        })),
         total: Number(total) || 0,
         delivery: delivery || "Kelishiladi",
         status: "pending"
@@ -160,11 +162,13 @@ module.exports = async function handler(req, res) {
     );
 
     if (!orderResult.ok) {
-      const error = await orderResult.text();
-      throw new Error("Buyurtmani saqlashda xato: " + error);
+      throw new Error(
+        "Buyurtmani saqlashda xato: " +
+        await orderResult.text()
+      );
     }
 
-    // 3. TELEGRAMGA BUYURTMA YUBORISH
+    // 3. TELEGRAM BUYURTMA MATNI
     const lines = items.map((item, index) =>
       `${index + 1}. ${item.name}\n   ${item.quantity} × ${Number(item.price).toLocaleString("ko-KR")}₩ = ${Number(item.amount).toLocaleString("ko-KR")}₩`
     );
@@ -189,54 +193,71 @@ module.exports = async function handler(req, res) {
       "⏳ Buyurtma holati: Kutilmoqda"
     ].join("\n");
 
-    // Bitta xabar va barcha mahsulotlar uchun tugmalar
-const telegram = await fetch(
-  `https://api.telegram.org/bot${token}/sendMessage`,
-  {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: chatId,
-      text: message,
-      reply_markup: {
-        inline_keyboard: [
-          ...items.map((item, index) => [
-            {
-              text: `✅ ${index + 1}. Bor`,
-              callback_data: `stock:${orderId}:${index}:yes`
-            },
-            {
-              text: `❌ ${index + 1}. Hozircha yo‘q`,
-              callback_data: `stock:${orderId}:${index}:no`
-            }
-          ]),
-          [{
-            text: "🧮 Hisoblash va mijozga yuborish",
-            callback_data: `finish:${orderId}`
-          }],
-          [{
-            text: "❌ Buyurtmani rad etish",
-            callback_data: `reject:${orderId}`
-          }]
-        ]
+    // 4. BIR XABARDA BARCHA TUGMALAR
+    const telegram = await fetch(
+      `https://api.telegram.org/bot${token}/sendMessage`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: message,
+          reply_markup: {
+            inline_keyboard: [
+              ...items.map((item, index) => {
+                const name = String(item.name || "").toLowerCase();
+
+                const isMeat =
+                  /qovurg|setka|mol bo.yin|ichki son|oldi qo.l|oldi qo‘l|okorochka|go.sht|go‘sht|gusht/.test(name);
+
+                const buttons = [
+                  {
+                    text: `✅ ${index + 1}. Bor`,
+                    callback_data: `stock:${orderId}:${index}:yes`
+                  },
+                  {
+                    text: `❌ ${index + 1}. Hozircha yo‘q`,
+                    callback_data: `stock:${orderId}:${index}:no`
+                  }
+                ];
+
+                if (isMeat) {
+                  buttons.push({
+                    text: `💰 ${index + 1}. Narx kiritish`,
+                    callback_data: `price:${orderId}:${index}`
+                  });
+                }
+
+                return buttons;
+              }),
+              [{
+                text: "🧮 Hisoblash va mijozga yuborish",
+                callback_data: `finish:${orderId}`
+              }],
+              [{
+                text: "❌ Buyurtmani rad etish",
+                callback_data: `reject:${orderId}`
+              }]
+            ]
+          }
+        })
       }
-    })
-  }
-);
+    );
 
-const result = await telegram.json();
+    const result = await telegram.json();
 
-if (!result.ok) {
-  await supabaseRequest(
-    `orders?order_id=eq.${orderId}`,
-    "PATCH",
-    { status: "telegram_error" }
-  );
+    if (!result.ok) {
+      await supabaseRequest(
+        `orders?order_id=eq.${orderId}`,
+        "PATCH",
+        { status: "telegram_error" }
+      );
 
-  return res.status(502).json({
-    error: "Telegram xatosi: " + result.description
-  });
-}    
+      return res.status(502).json({
+        error: "Telegram xatosi: " + result.description
+      });
+    }
+
     return res.status(200).json({
       success: true,
       orderId
@@ -249,4 +270,4 @@ if (!result.ok) {
       error: "Server xatosi: " + error.message
     });
   }
-}
+};
