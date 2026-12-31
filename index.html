@@ -1324,9 +1324,33 @@ $("orderForm").addEventListener("submit", async event => {
     throw new Error(result.error || "Buyurtma yuborilmadi");
   }
 
-  $("orderMessage").textContent =
-    "✅ Buyurtmangiz do‘konga yuborildi! Tez orada siz bilan bog‘lanamiz.";
+  $("orderMessage").innerHTML = `
+  <div style="
+    background: #ecfdf5;
+    border: 2px solid #22c55e;
+    border-radius: 16px;
+    padding: 20px 15px;
+    margin: 15px 0;
+    text-align: center;
+    color: #166534;
+  ">
+    <div style="font-size: 48px; margin-bottom: 10px;">🎉</div>
 
+    <div style="font-size: 21px; font-weight: 800; margin-bottom: 10px;">
+      Buyurtmangiz qabul qilindi!
+    </div>
+
+    <div style="font-size: 15px; line-height: 1.6;">
+      Buyurtmangiz Baraka Market do‘koniga muvaffaqiyatli yuborildi.
+      <br><br>
+      📞 Tez orada siz bilan bog‘lanamiz.
+    </div>
+
+    <div style="font-size: 16px; font-weight: 700; margin-top: 15px;">
+      ❤️ Baraka Market’ni tanlaganingiz uchun rahmat!
+    </div>
+  </div>
+`;
   cart = {};
   event.target.reset();
   drawProducts();
