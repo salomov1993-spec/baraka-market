@@ -421,19 +421,23 @@ module.exports = async function handler(req, res) {
       const customerTelegramId = customerMatch[1];
       const finalTotal = Math.round(total);
 
-      const customerMessage =
+            const customerMessage =
         `🛒 BARAKA MARKET\n\n` +
         `Buyurtma raqami: ${orderId}\n\n` +
         `✅ Buyurtmangiz tayyor!\n\n` +
         `📦 MAVJUD MAHSULOTLAR:\n` +
         `${productLines.join("\n")}\n\n` +
         `🙏 Uzr so‘raymiz!\n` +
-`Quyidagi mahsulotlarimiz hozircha vaqtinchalik tugab qolganligi sababli buyurtmangizga qo‘shilmadi:\n\n` +
-`${unavailableText}\n\n` +
-`Tushunganingiz uchun rahmat! ❤️\n\n` +
+        `Quyidagi mahsulotlarimiz hozircha vaqtinchalik tugab qolganligi sababli buyurtmangizga qo‘shilmadi:\n\n` +
+        `${unavailableText}\n\n` +
+        `Tushunganingiz uchun rahmat! ❤️\n\n` +
         `💰 YAKUNIY SUMMA:\n` +
         `${finalTotal.toLocaleString("ko-KR")}₩\n\n` +
-        `Tez orada siz bilan bog‘lanamiz.\n\n` +
+        `💳 TO‘LOV UCHUN KARTA:\n` +
+        `Bank: Toss Bank\n` +
+        `Karta: 100150915254\n` +
+        `Egasi: SALOMOV AB\n\n` +
+        `To‘lovni amalga oshirganingizdan so‘ng, biz siz bilan darhol bog‘lanamiz. 🙏\n\n` +
         `❤️ Baraka Market’ni tanlaganingiz uchun rahmat!\n\n` +
         `📲 Telegram: @abbos1717\n` +
         `📞 Telefon: 01065454411`;
