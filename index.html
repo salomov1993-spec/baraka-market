@@ -1234,7 +1234,11 @@ const categoryIcons = {
       data-cat="${escapeHtml(cat)}">
      <span class="cat-icon">
   ${(() => {
-    const p = products.find(item =>
+    const p = cat === "Mol go‘shti"
+  ? products.find(item =>
+      item.name === "Mol ichki son (1 kg)" && productImages[item.name]
+    )
+  : products.find(item =>
       item.cat === cat && productImages[item.name]
     );
     return p
